@@ -75,6 +75,8 @@ export default function GetSupportForm() {
   const [askErr, setAskErr] = useState(false);
   const [hasLawyer, setHasLawyer] = useState(null);
   const [contactMethod, setContactMethod] = useState(null);
+  const [role, setRole] = useState(null);
+  const [schoolType, setSchoolType] = useState(null);
   const [whenErr, setWhenErr] = useState(false);
   const [noDeadlines, setNoDeadlines] = useState(false);
   const [deadlineErr, setDeadlineErr] = useState(false);
@@ -183,6 +185,8 @@ export default function GetSupportForm() {
     setAskErr(false);
     setHasLawyer(null);
     setContactMethod(null);
+    setRole(null);
+    setSchoolType(null);
     setWhenErr(false);
     setNoDeadlines(false);
     setDeadlineErr(false);
@@ -225,12 +229,16 @@ export default function GetSupportForm() {
               <>
                 <div className="gs-field-row">
                   <div className="gs-field">
-                    <label htmlFor="c-fname" className="gs-label">First name</label>
-                    <input id="c-fname" name="firstName" type="text" autoComplete="given-name" className="gs-input" />
+                    <label htmlFor="c-fname" className="gs-label">
+                      First name<span className="gs-required" aria-hidden="true">*</span>
+                    </label>
+                    <input id="c-fname" name="firstName" type="text" autoComplete="given-name" required className="gs-input" />
                   </div>
                   <div className="gs-field">
-                    <label htmlFor="c-lname" className="gs-label">Last name</label>
-                    <input id="c-lname" name="lastName" type="text" autoComplete="family-name" className="gs-input" />
+                    <label htmlFor="c-lname" className="gs-label">
+                      Last name<span className="gs-required" aria-hidden="true">*</span>
+                    </label>
+                    <input id="c-lname" name="lastName" type="text" autoComplete="family-name" required className="gs-input" />
                   </div>
                 </div>
                 <div className="gs-field-row">
@@ -342,19 +350,72 @@ export default function GetSupportForm() {
                 You are a…<span className="gs-required" aria-hidden="true">*</span>
               </legend>
               <div className="gs-option-row">
-                <label className="gs-option-pill">
-                  <input type="radio" name="role" value="student" required /> Student
-                </label>
-                <label className="gs-option-pill">
-                  <input type="radio" name="role" value="faculty" /> Faculty or staff
-                </label>
-                <label className="gs-option-pill">
-                  <input type="radio" name="role" value="parent" /> Parent or family
-                </label>
-                <label className="gs-option-pill">
-                  <input type="radio" name="role" value="other" /> Someone else
-                </label>
+                {[
+                  ["student", "Student"],
+                  ["faculty", "Faculty or staff"],
+                  ["parent", "Parent or family"],
+                  ["other", "Someone else"],
+                ].map(([value, label], i) => (
+                  <label key={value} className="gs-option-pill">
+                    <input
+                      type="radio"
+                      name="role"
+                      value={value}
+                      required={i === 0}
+                      onChange={(e) => setRole(e.target.value)}
+                    />{" "}
+                    {label}
+                  </label>
+                ))}
               </div>
+              {role === "student" && (age === "teen" || age === "adult") && (
+                <div className="gs-ask-other" style={{ maxWidth: 200 }}>
+                  <label htmlFor="c-myage" className="gs-label">
+                    Your age<span className="gs-required" aria-hidden="true">*</span>
+                  </label>
+                  <input
+                    id="c-myage"
+                    name="yourAge"
+                    type="number"
+                    inputMode="numeric"
+                    required
+                    min={age === "teen" ? 13 : 18}
+                    max={age === "teen" ? 17 : 120}
+                    className="gs-input"
+                  />
+                </div>
+              )}
+              {role !== null && role !== "student" && (
+                <div className="gs-field-row gs-ask-other">
+                  <div className="gs-field" style={{ flexBasis: 220 }}>
+                    <label htmlFor="c-sname" className="gs-label">
+                      Student&rsquo;s name<span className="gs-required" aria-hidden="true">*</span>
+                    </label>
+                    <input id="c-sname" name="studentName" type="text" required className="gs-input" />
+                  </div>
+                  <div className="gs-field" style={{ flexBasis: 120, flexGrow: 0 }}>
+                    <label htmlFor="c-sage" className="gs-label">
+                      Student&rsquo;s age<span className="gs-required" aria-hidden="true">*</span>
+                    </label>
+                    <input
+                      id="c-sage"
+                      name="studentAge"
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={120}
+                      required
+                      className="gs-input"
+                    />
+                  </div>
+                  <div className="gs-field" style={{ flexBasis: 220 }}>
+                    <label htmlFor="c-srel" className="gs-label">
+                      Your relationship to the student<span className="gs-required" aria-hidden="true">*</span>
+                    </label>
+                    <input id="c-srel" name="relationshipToStudent" type="text" required className="gs-input" />
+                  </div>
+                </div>
+              )}
             </fieldset>
           </div>
 
@@ -396,11 +457,18 @@ export default function GetSupportForm() {
                 </select>
               </div>
               <div className="gs-field" style={{ flexBasis: 220 }}>
-                <label htmlFor="c-where" className="gs-label">
-                  Where did it happen?<span className="gs-required" aria-hidden="true">*</span>
+                <label htmlFor="c-city" className="gs-label">
+                  City<span className="gs-required" aria-hidden="true">*</span>
                 </label>
-                <input id="c-where" name="where" type="text" required placeholder="School, city, or place" className="gs-input" />
+                <input id="c-city" name="city" type="text" required autoComplete="address-level2" className="gs-input" />
               </div>
+            </div>
+
+            <div style={{ maxWidth: 560 }}>
+              <label htmlFor="c-where" className="gs-label">
+                Where did it happen?<span className="gs-required" aria-hidden="true">*</span>
+              </label>
+              <input id="c-where" name="where" type="text" required placeholder="School, city, or place" className="gs-input" />
             </div>
 
             <fieldset className="gs-fieldset">
@@ -410,7 +478,14 @@ export default function GetSupportForm() {
               <div className="gs-option-row">
                 {["Public", "Private", "Not school-related", "Not sure"].map((label, i) => (
                   <label key={label} className="gs-option-pill">
-                    <input type="radio" name="schoolType" value={label} required={i === 0} /> {label}
+                    <input
+                      type="radio"
+                      name="schoolType"
+                      value={label}
+                      required={i === 0}
+                      onChange={(e) => setSchoolType(e.target.value)}
+                    />{" "}
+                    {label}
                   </label>
                 ))}
               </div>
@@ -428,6 +503,19 @@ export default function GetSupportForm() {
                 ))}
               </div>
             </fieldset>
+
+            <div style={{ maxWidth: 560 }}>
+              <label htmlFor="c-school" className="gs-label">
+                School name{schoolType !== "Not school-related" && <span className="gs-required" aria-hidden="true">*</span>}
+              </label>
+              <input
+                id="c-school"
+                name="schoolName"
+                type="text"
+                required={schoolType !== "Not school-related"}
+                className="gs-input"
+              />
+            </div>
 
             <fieldset className="gs-fieldset">
               <legend className="gs-legend">
@@ -512,6 +600,27 @@ export default function GetSupportForm() {
                 className="gs-textarea"
               />
             </div>
+
+            <div style={{ maxWidth: 560 }}>
+              <label htmlFor="c-casenums" className="gs-label">
+                Case or reference numbers <span className="gs-hint">optional</span>
+              </label>
+              <p className="gs-file-help">From any complaint, report, or case you&rsquo;ve filed.</p>
+              <input id="c-casenums" name="caseNumbers" type="text" className="gs-input" />
+            </div>
+
+            <fieldset className="gs-fieldset">
+              <legend className="gs-legend">
+                Is there a police investigation or criminal charge related to this?<span className="gs-required" aria-hidden="true">*</span>
+              </legend>
+              <div className="gs-option-row">
+                {["Yes", "No", "Not sure"].map((label, i) => (
+                  <label key={label} className="gs-option-pill">
+                    <input type="radio" name="policeOrCharges" value={label} required={i === 0} /> {label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
 
             <fieldset className="gs-fieldset">
               <legend className="gs-legend">
