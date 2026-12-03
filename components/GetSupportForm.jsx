@@ -657,7 +657,7 @@ export default function GetSupportForm() {
               </p>
               <p>
                 If you check the optional box below, the Students&rsquo; Civil Liberties Union, the Students&rsquo;
-                Civil Liberties Foundation, their affiliates, and coalition partners may use the information you
+                Civil Liberties Union Foundation, their affiliates, and coalition partners may use the information you
                 provide, without your name, contact details, or other details that could reasonably identify you,
                 for one or more of the following: (1) legislative testimony, (2) litigation, (3) contacting a
                 school, city, state, or federal agency, or (4) telling your story to the public, including the
@@ -682,7 +682,7 @@ export default function GetSupportForm() {
                 <span>
                   I agree that SCLU may share my information, including my contact details, with attorneys and
                   advisors working for, with, or on behalf of SCLU to evaluate and assist with my request, and that
-                  the Students&rsquo; Civil Liberties Union and the Students&rsquo; Civil Liberties Foundation may
+                  the Students&rsquo; Civil Liberties Union and the Students&rsquo; Civil Liberties Union Foundation may
                   share my information with each other, as <a href="#disclaimer">described above</a>.
                 </span>
               </label>
