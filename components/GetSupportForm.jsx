@@ -15,7 +15,7 @@ import { useRef, useState } from "react";
 // new destination address triggers a confirmation email that must be
 // clicked before anything actually gets delivered.
 // --------------------------------------------------------------------
-const FORMSUBMIT_ENDPOINT = "https://formsubmit.co/ajax/intake@thesclu.org";
+const FORMSUBMIT_ENDPOINT = "https://formsubmit.co/ajax/daniel@negrete.com";
 
 // FormSubmit caps the combined size of attachments at 10 MB; stay under it
 // with room for the rest of the request.
