@@ -1,8 +1,6 @@
 // Shared between the desktop sidebar and the mobile "Need assistance now?"
 // block so the two never drift apart. Copy is verbatim from the design spec.
-// TODO: replace with the shared role address for urgent requests before
-// deploying. The placeholder is shown on the page as-is until then.
-const URGENT_EMAIL = "[URGENT_EMAIL]";
+const URGENT_EMAIL = "intake@thesclu.org";
 
 export default function SupportHelpBlocks() {
   return (

@@ -15,7 +15,14 @@ import { useRef, useState } from "react";
 // new destination address triggers a confirmation email that must be
 // clicked before anything actually gets delivered.
 // --------------------------------------------------------------------
-const FORMSUBMIT_ENDPOINT = "https://formsubmit.co/ajax/daniel@negrete.com";
+// ====================================================================
+// SUBMISSION RECIPIENT: the one place that sets where requests are sent.
+// TEMPORARY: should become intake@thesclu.org once that inbox is ready.
+// A new address must be activated once by clicking FormSubmit's
+// confirmation email (see above) before anything is delivered to it.
+// ====================================================================
+const SUBMISSION_RECIPIENT = "daniel@negrete.com";
+const FORMSUBMIT_ENDPOINT = `https://formsubmit.co/ajax/${SUBMISSION_RECIPIENT}`;
 
 // FormSubmit caps the combined size of attachments at 10 MB; stay under it
 // with room for the rest of the request.
@@ -67,6 +74,7 @@ export default function GetSupportForm() {
   const [otherAsk, setOtherAsk] = useState(false);
   const [askErr, setAskErr] = useState(false);
   const [hasLawyer, setHasLawyer] = useState(null);
+  const [contactMethod, setContactMethod] = useState(null);
   const [whenErr, setWhenErr] = useState(false);
   const [noDeadlines, setNoDeadlines] = useState(false);
   const [deadlineErr, setDeadlineErr] = useState(false);
@@ -104,6 +112,8 @@ export default function GetSupportForm() {
 
   const notUnder13 = age !== "under13";
   const isImmigration = issue === "immigration";
+  // A phone number is needed for every contact method except email.
+  const needsPhone = contactMethod !== null && contactMethod !== "Email";
 
   function clearAskErr() {
     if (askErr) setAskErr(false);
@@ -118,7 +128,10 @@ export default function GetSupportForm() {
     const whenMissing =
       !form.elements.whenDate.value && !form.elements.whenOngoing.checked && !form.elements.whenApprox.value.trim();
     const askMissing = askChecked.length === 0;
-    const deadlineMissing = !form.elements.noKnownDeadlines.checked && !form.elements.deadlineDate.value;
+    const deadlineMissing =
+      !form.elements.noKnownDeadlines.checked &&
+      !form.elements.deadlineDate.value &&
+      !form.elements.deadlineDetails.value.trim();
     setWhenErr(whenMissing);
     setAskErr(askMissing);
     setDeadlineErr(deadlineMissing);
@@ -169,6 +182,7 @@ export default function GetSupportForm() {
     setOtherAsk(false);
     setAskErr(false);
     setHasLawyer(null);
+    setContactMethod(null);
     setWhenErr(false);
     setNoDeadlines(false);
     setDeadlineErr(false);
@@ -227,8 +241,10 @@ export default function GetSupportForm() {
                     <input id="c-email" name="email" type="email" autoComplete="email" required className="gs-input" />
                   </div>
                   <div className="gs-field">
-                    <label htmlFor="c-phone" className="gs-label">Phone</label>
-                    <input id="c-phone" name="phone" type="tel" autoComplete="tel" className="gs-input" />
+                    <label htmlFor="c-phone" className="gs-label">
+                      Phone{needsPhone && <span className="gs-required" aria-hidden="true">*</span>}
+                    </label>
+                    <input id="c-phone" name="phone" type="tel" autoComplete="tel" required={needsPhone} className="gs-input" />
                   </div>
                 </div>
               </>
@@ -263,8 +279,10 @@ export default function GetSupportForm() {
                     <input id="c-aemail" name="guardianEmail" type="email" required className="gs-input" />
                   </div>
                   <div className="gs-field" style={{ flexBasis: 240 }}>
-                    <label htmlFor="c-aphone" className="gs-label">Their phone</label>
-                    <input id="c-aphone" name="guardianPhone" type="tel" className="gs-input" />
+                    <label htmlFor="c-aphone" className="gs-label">
+                      Their phone{needsPhone && <span className="gs-required" aria-hidden="true">*</span>}
+                    </label>
+                    <input id="c-aphone" name="guardianPhone" type="tel" required={needsPhone} className="gs-input" />
                   </div>
                 </div>
                 <label className="gs-checkbox-line">
@@ -284,10 +302,25 @@ export default function GetSupportForm() {
               <div className="gs-option-row">
                 {["Email", "Phone call", "Text", "Signal"].map((label, i) => (
                   <label key={label} className="gs-option-pill">
-                    <input type="radio" name="contactMethod" value={label} required={i === 0} /> {label}
+                    <input
+                      type="radio"
+                      name="contactMethod"
+                      value={label}
+                      required={i === 0}
+                      onChange={(e) => setContactMethod(e.target.value)}
+                    />{" "}
+                    {label}
                   </label>
                 ))}
               </div>
+              {contactMethod === "Signal" && (
+                <div className="gs-ask-other" style={{ maxWidth: 420 }}>
+                  <label htmlFor="c-signal" className="gs-label">
+                    Signal username <span className="gs-hint">optional</span>
+                  </label>
+                  <input id="c-signal" name="signalUsername" type="text" autoComplete="off" className="gs-input" />
+                </div>
+              )}
             </fieldset>
 
             <fieldset className="gs-fieldset">
@@ -564,6 +597,7 @@ export default function GetSupportForm() {
                     type="text"
                     disabled={noDeadlines}
                     placeholder="e.g. disciplinary hearing, appeal deadline"
+                    onChange={() => setDeadlineErr(false)}
                     className="gs-input"
                   />
                 </div>
@@ -582,7 +616,7 @@ export default function GetSupportForm() {
               </label>
               {deadlineErr && (
                 <div role="alert" className="gs-error">
-                  Add a date, or check &ldquo;None that I know of.&rdquo;
+                  Add a date or a description, or check &ldquo;None that I know of.&rdquo;
                 </div>
               )}
             </fieldset>
@@ -656,8 +690,8 @@ export default function GetSupportForm() {
                 and we will try to prevent any such disclosure.
               </p>
               <p>
-                If you check the optional box below, the Students&rsquo; Civil Liberties Union, the Students&rsquo;
-                Civil Liberties Union Foundation, their affiliates, and coalition partners may use the information you
+                If you check the optional box below, the Students&rsquo; Civil Liberties Union, the SCLU Foundation
+                (Students&rsquo; Civil Liberties Union Foundation), their affiliates, and coalition partners may use the information you
                 provide, without your name, contact details, or other details that could reasonably identify you,
                 for one or more of the following: (1) legislative testimony, (2) litigation, (3) contacting a
                 school, city, state, or federal agency, or (4) telling your story to the public, including the
@@ -682,7 +716,7 @@ export default function GetSupportForm() {
                 <span>
                   I agree that SCLU may share my information, including my contact details, with attorneys and
                   advisors working for, with, or on behalf of SCLU to evaluate and assist with my request, and that
-                  the Students&rsquo; Civil Liberties Union and the Students&rsquo; Civil Liberties Union Foundation may
+                  the Students&rsquo; Civil Liberties Union and the SCLU Foundation (Students&rsquo; Civil Liberties Union Foundation) may
                   share my information with each other, as <a href="#disclaimer">described above</a>.
                 </span>
               </label>
@@ -729,8 +763,8 @@ export default function GetSupportForm() {
           <span className="gs-confirmation-bar" />
           <h2>We&rsquo;ve got it.</h2>
           <p className="gs-confirmation-lede">
-            Someone from SCLU will reach out within 2 business days. If something urgent comes up
-            before then, call <strong>202-670-2515</strong>.
+            We aim to reach out within 2 business days. If your situation is urgent, call or text{" "}
+            <strong>202-670-2515</strong> or message us on Signal at <strong>@sclu.01</strong>.
           </p>
           <p className="gs-confirmation-tip">
             In the meantime, save everything — emails, texts, notices, screenshots — and write down names and
