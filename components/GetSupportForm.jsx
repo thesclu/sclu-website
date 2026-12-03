@@ -42,8 +42,18 @@ const ISSUES = [
   { id: "other", label: "Something else" },
 ];
 
+const STATES = [
+  "Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado", "Connecticut", "Delaware",
+  "District of Columbia", "Florida", "Georgia", "Hawaii", "Idaho", "Illinois", "Indiana", "Iowa",
+  "Kansas", "Kentucky", "Louisiana", "Maine", "Maryland", "Massachusetts", "Michigan", "Minnesota",
+  "Mississippi", "Missouri", "Montana", "Nebraska", "Nevada", "New Hampshire", "New Jersey",
+  "New Mexico", "New York", "North Carolina", "North Dakota", "Ohio", "Oklahoma", "Oregon",
+  "Pennsylvania", "Rhode Island", "South Carolina", "South Dakota", "Tennessee", "Texas", "Utah",
+  "Vermont", "Virginia", "Washington", "West Virginia", "Wisconsin", "Wyoming", "Outside the US",
+];
+
 const ASKS = [
-  "Legal advice",
+  "Talk to a lawyer",
   "Ongoing advising",
   "Investigation",
   "Legal representation",
@@ -56,6 +66,10 @@ export default function GetSupportForm() {
   const [issue, setIssue] = useState(null);
   const [otherAsk, setOtherAsk] = useState(false);
   const [askErr, setAskErr] = useState(false);
+  const [hasLawyer, setHasLawyer] = useState(null);
+  const [whenErr, setWhenErr] = useState(false);
+  const [noDeadlines, setNoDeadlines] = useState(false);
+  const [deadlineErr, setDeadlineErr] = useState(false);
   const [sent, setSent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitErr, setSubmitErr] = useState(false);
@@ -99,9 +113,18 @@ export default function GetSupportForm() {
     e.preventDefault();
     const form = formRef.current;
     const askChecked = form.querySelectorAll('input[name="ask"]:checked');
-    if (askChecked.length === 0) {
-      setAskErr(true);
-      form.querySelector('input[name="ask"]')?.focus();
+    // Checks the browser's own `required` can't express, in page order so
+    // focus lands on the first problem.
+    const whenMissing =
+      !form.elements.whenDate.value && !form.elements.whenOngoing.checked && !form.elements.whenApprox.value.trim();
+    const askMissing = askChecked.length === 0;
+    const deadlineMissing = !form.elements.noKnownDeadlines.checked && !form.elements.deadlineDate.value;
+    setWhenErr(whenMissing);
+    setAskErr(askMissing);
+    setDeadlineErr(deadlineMissing);
+    if (whenMissing || askMissing || deadlineMissing) {
+      const first = whenMissing ? "whenDate" : askMissing ? "ask" : "deadlineDate";
+      form.querySelector(`input[name="${first}"]`)?.focus();
       return;
     }
 
@@ -145,6 +168,10 @@ export default function GetSupportForm() {
     setIssue(null);
     setOtherAsk(false);
     setAskErr(false);
+    setHasLawyer(null);
+    setWhenErr(false);
+    setNoDeadlines(false);
+    setDeadlineErr(false);
     setSent(false);
     setSubmitErr(false);
     setFiles([]);
@@ -252,6 +279,33 @@ export default function GetSupportForm() {
 
             <fieldset className="gs-fieldset">
               <legend className="gs-legend">
+                Preferred contact method<span className="gs-required" aria-hidden="true">*</span>
+              </legend>
+              <div className="gs-option-row">
+                {["Email", "Phone call", "Text", "Signal"].map((label, i) => (
+                  <label key={label} className="gs-option-pill">
+                    <input type="radio" name="contactMethod" value={label} required={i === 0} /> {label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            <fieldset className="gs-fieldset">
+              <legend className="gs-legend">
+                Is it safe for us to leave a voicemail or text?<span className="gs-required" aria-hidden="true">*</span>
+              </legend>
+              <div className="gs-option-row">
+                <label className="gs-option-pill">
+                  <input type="radio" name="okToLeaveMessage" value="Yes" required /> Yes
+                </label>
+                <label className="gs-option-pill">
+                  <input type="radio" name="okToLeaveMessage" value="No" /> No
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset className="gs-fieldset">
+              <legend className="gs-legend">
                 You are a…<span className="gs-required" aria-hidden="true">*</span>
               </legend>
               <div className="gs-option-row">
@@ -294,17 +348,103 @@ export default function GetSupportForm() {
           <div className="gs-section">
             <div className="gs-field-row">
               <div className="gs-field" style={{ flexBasis: 220 }}>
+                <label htmlFor="c-state" className="gs-label">
+                  State<span className="gs-required" aria-hidden="true">*</span>
+                </label>
+                <select id="c-state" name="state" required defaultValue="" className="gs-input">
+                  <option value="" disabled>
+                    Choose one
+                  </option>
+                  {STATES.map((st) => (
+                    <option key={st} value={st}>
+                      {st}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="gs-field" style={{ flexBasis: 220 }}>
                 <label htmlFor="c-where" className="gs-label">
                   Where did it happen?<span className="gs-required" aria-hidden="true">*</span>
                 </label>
                 <input id="c-where" name="where" type="text" required placeholder="School, city, or place" className="gs-input" />
               </div>
-              <div className="gs-field" style={{ flexBasis: 220 }}>
-                <label htmlFor="c-when" className="gs-label">
-                  When did it happen?<span className="gs-required" aria-hidden="true">*</span>
-                </label>
-                <input id="c-when" name="when" type="text" required placeholder="As specific as you can" className="gs-input" />
+            </div>
+
+            <fieldset className="gs-fieldset">
+              <legend className="gs-legend">
+                Type of school<span className="gs-required" aria-hidden="true">*</span>
+              </legend>
+              <div className="gs-option-row">
+                {["Public", "Private", "Not school-related", "Not sure"].map((label, i) => (
+                  <label key={label} className="gs-option-pill">
+                    <input type="radio" name="schoolType" value={label} required={i === 0} /> {label}
+                  </label>
+                ))}
               </div>
+            </fieldset>
+
+            <fieldset className="gs-fieldset">
+              <legend className="gs-legend">
+                School level<span className="gs-required" aria-hidden="true">*</span>
+              </legend>
+              <div className="gs-option-row">
+                {["K\u201312", "College or university", "Other"].map((label, i) => (
+                  <label key={label} className="gs-option-pill">
+                    <input type="radio" name="schoolLevel" value={label} required={i === 0} /> {label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            <fieldset className="gs-fieldset">
+              <legend className="gs-legend">
+                When did it happen?<span className="gs-required" aria-hidden="true">*</span>
+              </legend>
+              <div className="gs-field-row">
+                <div className="gs-field" style={{ flexBasis: 220 }}>
+                  <label htmlFor="c-when-date" className="gs-label">Date</label>
+                  <input
+                    id="c-when-date"
+                    name="whenDate"
+                    type="date"
+                    className="gs-input"
+                    onChange={() => setWhenErr(false)}
+                  />
+                </div>
+                <div className="gs-field" style={{ flexBasis: 220 }}>
+                  <label htmlFor="c-when-approx" className="gs-label">
+                    Approximate dates <span className="gs-hint">optional</span>
+                  </label>
+                  <input
+                    id="c-when-approx"
+                    name="whenApprox"
+                    type="text"
+                    placeholder="e.g. early March, fall semester"
+                    className="gs-input"
+                    onChange={() => setWhenErr(false)}
+                  />
+                </div>
+              </div>
+              <label className="gs-checkbox-line" style={{ marginTop: 12 }}>
+                <input type="checkbox" name="whenOngoing" value="yes" onChange={() => setWhenErr(false)} />
+                <span>This is ongoing.</span>
+              </label>
+              {whenErr && (
+                <div role="alert" className="gs-error">
+                  Pick a date, check &ldquo;This is ongoing,&rdquo; or tell us roughly when.
+                </div>
+              )}
+            </fieldset>
+
+            {/* Used to check for conflicts of interest. */}
+            <div>
+              <label htmlFor="c-involved" className="gs-label">
+                Who was involved?<span className="gs-required" aria-hidden="true">*</span>
+              </label>
+              <p className="gs-file-help">
+                Names of the school, officials, or other people or organizations involved.
+              </p>
+              <input id="c-involved" name="involved" type="text" required className="gs-input" />
             </div>
 
             <div>
@@ -340,22 +480,36 @@ export default function GetSupportForm() {
               />
             </div>
 
-            <div className="gs-field-row">
-              <div className="gs-field" style={{ flexBasis: 280 }}>
-                <label htmlFor="c-lawyer" className="gs-label">
-                  Do you have a lawyer for this?<span className="gs-required" aria-hidden="true">*</span>
+            <fieldset className="gs-fieldset">
+              <legend className="gs-legend">
+                Do you have a lawyer for this?<span className="gs-required" aria-hidden="true">*</span>
+              </legend>
+              <div className="gs-option-row">
+                <label className="gs-option-pill">
+                  <input type="radio" name="hasLawyer" value="Yes" required onChange={(e) => setHasLawyer(e.target.value)} /> Yes
                 </label>
-                <input id="c-lawyer" name="lawyer" type="text" required placeholder="No, or their name and contact" className="gs-input" />
+                <label className="gs-option-pill">
+                  <input type="radio" name="hasLawyer" value="No" onChange={(e) => setHasLawyer(e.target.value)} /> No
+                </label>
               </div>
-              <div className="gs-field" style={{ flexBasis: 280 }}>
-                <label htmlFor="c-contacted" className="gs-label">Have you contacted anyone else?</label>
-                <input id="c-contacted" name="contactedOthers" type="text" placeholder="e.g. media, advocacy groups" className="gs-input" />
-              </div>
+              {hasLawyer === "Yes" && (
+                <div className="gs-ask-other">
+                  <label htmlFor="c-lawyer" className="gs-label">
+                    Lawyer&rsquo;s name and contact information<span className="gs-required" aria-hidden="true">*</span>
+                  </label>
+                  <input id="c-lawyer" name="lawyer" type="text" required className="gs-input" />
+                </div>
+              )}
+            </fieldset>
+
+            <div style={{ maxWidth: 560 }}>
+              <label htmlFor="c-contacted" className="gs-label">Have you contacted anyone else?</label>
+              <input id="c-contacted" name="contactedOthers" type="text" placeholder="e.g. media, advocacy groups" className="gs-input" />
             </div>
 
             <fieldset className="gs-fieldset">
               <legend className="gs-legend">
-                What would you like SCLU to do?<span className="gs-required" aria-hidden="true">*</span>
+                What kind of help are you looking for?<span className="gs-required" aria-hidden="true">*</span>
               </legend>
               <div className="gs-option-row">
                 {ASKS.map((label) => (
@@ -386,12 +540,52 @@ export default function GetSupportForm() {
               )}
             </fieldset>
 
-            <div style={{ maxWidth: 420 }}>
-              <label htmlFor="c-date" className="gs-label">
-                Anything coming up? <span className="gs-hint">hearing, deadline</span>
+            <fieldset className="gs-fieldset">
+              <legend className="gs-legend">
+                Upcoming hearings or deadlines<span className="gs-required" aria-hidden="true">*</span>
+              </legend>
+              <div className="gs-field-row">
+                <div className="gs-field" style={{ flexBasis: 180, flexGrow: 0 }}>
+                  <label htmlFor="c-date" className="gs-label">Date</label>
+                  <input
+                    id="c-date"
+                    name="deadlineDate"
+                    type="date"
+                    disabled={noDeadlines}
+                    className="gs-input"
+                    onChange={() => setDeadlineErr(false)}
+                  />
+                </div>
+                <div className="gs-field" style={{ flexBasis: 280 }}>
+                  <label htmlFor="c-deadline-what" className="gs-label">What&rsquo;s coming up?</label>
+                  <input
+                    id="c-deadline-what"
+                    name="deadlineDetails"
+                    type="text"
+                    disabled={noDeadlines}
+                    placeholder="e.g. disciplinary hearing, appeal deadline"
+                    className="gs-input"
+                  />
+                </div>
+              </div>
+              <label className="gs-checkbox-line" style={{ marginTop: 12 }}>
+                <input
+                  type="checkbox"
+                  name="noKnownDeadlines"
+                  value="yes"
+                  onChange={(e) => {
+                    setNoDeadlines(e.target.checked);
+                    setDeadlineErr(false);
+                  }}
+                />
+                <span>None that I know of.</span>
               </label>
-              <input id="c-date" name="upcomingDate" type="date" className="gs-input" />
-            </div>
+              {deadlineErr && (
+                <div role="alert" className="gs-error">
+                  Add a date, or check &ldquo;None that I know of.&rdquo;
+                </div>
+              )}
+            </fieldset>
           </div>
 
           <div className="gs-section">
@@ -445,27 +639,30 @@ export default function GetSupportForm() {
             <div id="disclaimer" className="gs-disclaimer">
               <h3>Disclaimer and notice</h3>
               <p>
-                This form is not legal advice, and you should not rely on anything on this site as legal advice.
-                For advice about your specific situation, speak with a lawyer. We cannot promise that the
-                information on this site is complete, accurate, or up to date.
+                This form is not legal advice. For advice about your specific situation, speak with a lawyer.
+                Submitting this form does not create an attorney-client relationship with SCLU or any attorney
+                working for or with SCLU, and it is not an offer of representation. Representation begins only if
+                you sign a written engagement agreement. We cannot promise that the information you provide will
+                lead to any particular action.
               </p>
               <p>
-                Submitting this form does not create an attorney-client relationship with SCLU, and it is not an
-                offer by SCLU to represent you. We cannot promise that the information you provide will lead to
-                any particular action by SCLU.
+                To review your request and provide assistance, SCLU may share your information, including your
+                name and contact details, with attorneys and advisors working for, with, or on behalf of SCLU, who
+                are required to keep it confidential.
               </p>
               <p>
-                By submitting this form, you agree that the Students&rsquo; Civil Liberties Union, the Students&rsquo;
+                Except as described in this notice, we will keep your name, address, phone number, and email
+                confidential unless you give us permission to share them or a court orders us to disclose them,
+                and we will try to prevent any such disclosure.
+              </p>
+              <p>
+                If you check the optional box below, the Students&rsquo; Civil Liberties Union, the Students&rsquo;
                 Civil Liberties Foundation, their affiliates, and coalition partners may use the information you
-                provide, without your name, address, email, or phone number, for one or more of the following:
-                (1) legislative testimony, (2) litigation, (3) contacting a school, city, state, or federal
-                agency, or (4) telling your story to the public, including the media. If any of them wants to
-                identify you, we will contact you first.
-              </p>
-              <p>
-                We will keep your name, address, phone number, and email confidential unless you give us
-                permission to share them or a court orders us to disclose them, and we will try to prevent any
-                such disclosure.
+                provide, without your name, contact details, or other details that could reasonably identify you,
+                for one or more of the following: (1) legislative testimony, (2) litigation, (3) contacting a
+                school, city, state, or federal agency, or (4) telling your story to the public, including the
+                media. If any of them wants to identify you, we will contact you first. Saying no will not affect
+                your request.
               </p>
             </div>
 
@@ -477,23 +674,36 @@ export default function GetSupportForm() {
                 <input type="checkbox" name="consentNoAdvice" value="yes" required />
                 <span>
                   I understand that this form is not legal advice and that submitting it does not create an
-                  attorney-client relationship with SCLU.
+                  attorney-client relationship with SCLU or any attorney working for or with SCLU.
                 </span>
               </label>
               <label className="gs-checkbox-line">
                 <input type="checkbox" name="consentShare" value="yes" required />
                 <span>
-                  I agree that the Students&rsquo; Civil Liberties Union and the Students&rsquo; Civil Liberties
-                  Foundation may share my information with each other and use it as described in the{" "}
-                  <a href="#disclaimer">disclaimer and notice</a> above.
+                  I agree that SCLU may share my information, including my contact details, with attorneys and
+                  advisors working for, with, or on behalf of SCLU to evaluate and assist with my request, and that
+                  the Students&rsquo; Civil Liberties Union and the Students&rsquo; Civil Liberties Foundation may
+                  share my information with each other, as <a href="#disclaimer">described above</a>.
                 </span>
               </label>
               <label className="gs-checkbox-line">
                 <input type="checkbox" name="consentSensitive" value="yes" required />
                 <span>
-                  I agree that SCLU may use any sensitive personal information I provide to review my request and
-                  follow up with me. I can withdraw this consent at any time by emailing privacy@thesclu.org,
-                  though doing so may mean withdrawing my request.
+                  I agree that SCLU, and those working for, with, or on behalf of SCLU, may use any sensitive
+                  personal information I provide to review my request and follow up with me. I can withdraw this
+                  consent at any time by emailing privacy@thesclu.org, though doing so may mean withdrawing my
+                  request.
+                </span>
+              </label>
+            </fieldset>
+
+            {/* Not required: the form submits whether or not this is checked. */}
+            <fieldset className="gs-fieldset gs-confirm-fieldset">
+              <label className="gs-checkbox-line">
+                <input type="checkbox" name="consentStoryUse" value="yes" />
+                <span>
+                  (Optional) I agree that SCLU and its partners may use my story, without information that could
+                  identify me, as described in the <a href="#disclaimer">notice above</a>.
                 </span>
               </label>
             </fieldset>
@@ -519,7 +729,7 @@ export default function GetSupportForm() {
           <span className="gs-confirmation-bar" />
           <h2>We&rsquo;ve got it.</h2>
           <p className="gs-confirmation-lede">
-            A person from our legal team will reach out within 2 business days. If something urgent comes up
+            Someone from SCLU will reach out within 2 business days. If something urgent comes up
             before then, call <strong>202-670-2515</strong>.
           </p>
           <p className="gs-confirmation-tip">

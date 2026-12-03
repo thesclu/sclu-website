@@ -497,3 +497,9 @@ a.gs-help-value:hover {
     padding: 16px 24px;
   }
 }
+
+/* Printing to PDF can turn the font's ff/ffi ligatures into single glyphs
+   that copy or extract as "sta!" or "o!er"; plain letters print the same. */
+@media print {
+  .gs-root { font-variant-ligatures: no-common-ligatures; }
+}

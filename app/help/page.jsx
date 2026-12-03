@@ -39,18 +39,19 @@ export default function GetSupportPage() {
 
               <div className="gs-intro">
                 <p>
-                  <strong className="gs-note">Note:</strong> This form is intended for students and youth whose rights have been affected on or off
-                  campus. Depending on your situation, we can offer advising, investigation, legal assistance, or
-                  advocacy.
+                  <strong className="gs-note">Note:</strong> This form is for students and youth whose rights
+                  have been affected on or off campus. Depending on your situation, we can offer advising,
+                  investigation, legal assistance, or advocacy. We do our best to help everyone who reaches out,
+                  but because our resources are limited, attorney representation may not be available in every
+                  case. We can often pair you with an advisor from our team. Finding an attorney may take time,
+                  and we cannot guarantee one will be available.
                 </p>
                 <p>
-                  We do our best to help everyone who reaches out. Because our resources are limited, attorney
-                  representation may not be available in every case, but we can often pair you with a volunteer
-                  advisor from our team. Unless and until SCLU agrees to take your case, you are solely
-                  responsible for any statutes of limitations or other deadlines that apply to your situation,
-                  including school appeal and grievance deadlines. If you&rsquo;re concerned about a deadline, or
-                  your situation needs immediate attention, contact us via our urgent lines and/or you may wish
-                  to seek advice from an attorney.
+                  Unless you sign a written agreement for representation, you are solely responsible for any
+                  statutes of limitations or other deadlines that apply to your situation, including school
+                  appeal and grievance deadlines. If a deadline is approaching or your situation needs immediate
+                  attention, contact us right away by call or text at <a href="tel:+12026702515">202-670-2515</a>{" "}
+                  or on Signal at <strong>@sclu.01</strong>, and consider speaking with an attorney.
                 </p>
                 <p>
                   Faculty, staff, parents, and others may also submit a request, though we prioritize students
@@ -61,12 +62,11 @@ export default function GetSupportPage() {
                   </a>
                   .
                 </p>
+                <p>
+                  If possible, don&rsquo;t use a school email, account, or device to contact us. Please share
+                  only what you&rsquo;re comfortable sharing. You can provide more detail later.
+                </p>
               </div>
-
-              <p className="gs-urgent-line">
-                If you need urgent assistance, call or text <a href="tel:2026702515">202-670-2515</a>, or
-                reach out on Signal at <strong>@sclu.01</strong>.
-              </p>
 
               <GetSupportForm />
             </div>
