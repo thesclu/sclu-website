@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 // --------------------------------------------------------------------
 // TEMPORARY: submissions go straight to FormSubmit's AJAX endpoint from
@@ -89,6 +89,35 @@ export default function GetSupportForm() {
   const formRef = useRef(null);
   const stageRef = useRef(null);
 
+  // Browsers (iOS Safari especially) refill a form's choices when the page
+  // is reloaded or reached with Back, without firing change events. Read
+  // those restored choices back so every section that depends on them (the
+  // under-13 guardian panel, student details, lawyer field, etc.) matches.
+  useEffect(() => {
+    function syncFromForm() {
+      const form = formRef.current;
+      if (!form) return;
+      const picked = (name) => form.querySelector(`input[name="${name}"]:checked`)?.value ?? null;
+      setAge(picked("age"));
+      setRole(picked("role"));
+      setIssue(picked("issue"));
+      setSchoolType(picked("schoolType"));
+      setContactMethod(picked("contactMethod"));
+      setHasLawyer(picked("hasLawyer"));
+      setOtherAsk(Boolean(form.querySelector('input[name="ask"][value="Something else"]:checked')));
+      setNoDeadlines(Boolean(form.elements.noKnownDeadlines?.checked));
+    }
+    syncFromForm();
+    // Restoration can land just after hydration, and pages brought back
+    // from the back/forward cache don't re-run effects at all.
+    window.addEventListener("load", syncFromForm);
+    window.addEventListener("pageshow", syncFromForm);
+    return () => {
+      window.removeEventListener("load", syncFromForm);
+      window.removeEventListener("pageshow", syncFromForm);
+    };
+  }, []);
+
   function addFiles(picked) {
     const next = [...files];
     for (const f of picked) {
@@ -152,7 +181,8 @@ export default function GetSupportForm() {
       // string is clearer than a repeated field.
       body.delete("ask");
       body.set("ask", askList.join(", "));
-      body.set("_subject", `Get Support request — ${body.get("issue") || "unspecified issue"}`);
+      // Neutral on purpose: subjects show in inbox previews and notifications.
+      body.set("_subject", "New SCLU request");
       body.set("_replyto", body.get("age") === "under13" ? body.get("guardianEmail") : body.get("email"));
       body.set("_template", "table");
       for (const f of files) body.append("attachment", f);
@@ -468,7 +498,7 @@ export default function GetSupportForm() {
               <label htmlFor="c-where" className="gs-label">
                 Where did it happen?<span className="gs-required" aria-hidden="true">*</span>
               </label>
-              <input id="c-where" name="where" type="text" required placeholder="School, city, or place" className="gs-input" />
+              <input id="c-where" name="where" type="text" required placeholder="e.g. classroom, online, off campus" className="gs-input" />
             </div>
 
             <fieldset className="gs-fieldset">
@@ -582,7 +612,7 @@ export default function GetSupportForm() {
                 name="what"
                 required
                 rows={8}
-                placeholder="Include who was involved and what was said or done."
+                placeholder="Describe what was said or done."
                 className="gs-textarea"
               />
             </div>
@@ -791,7 +821,7 @@ export default function GetSupportForm() {
               <p>
                 To review your request and provide assistance, SCLU may share your information, including your
                 name and contact details, with attorneys and advisors working for, with, or on behalf of SCLU, who
-                are required to keep it confidential.
+                are required to keep it confidential, and with service providers that help us operate this form.
               </p>
               <p>
                 Except as described in this notice, we will keep your name, address, phone number, and email
