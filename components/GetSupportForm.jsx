@@ -68,6 +68,59 @@ const ASKS = [
   "Just letting you know",
 ];
 
+// The email's table labels each row with a field's code name, so this adds
+// a plain-text copy of the request at the end: every question as it reads
+// on the page, in capitals, with its answer underneath. Only fields that
+// are showing are included; blank text answers are left out.
+function questionText(el) {
+  if (!el) return "";
+  const copy = el.cloneNode(true);
+  copy.querySelectorAll(".gs-required, .gs-hint").forEach((n) => n.remove());
+  return copy.textContent.replace(/\s+/g, " ").trim();
+}
+
+function buildReadableCopy(form, files) {
+  const rule = "━━━━━━━━━━━━━━━━━━━━";
+  const lines = [rule, "COPY OF THE FORM", ""];
+  const add = (question, answer) => lines.push(question.toUpperCase(), answer, "");
+  const seen = new Set();
+  let lastHeading = null;
+
+  for (const el of form.elements) {
+    const name = el.name;
+    if (!name || name.startsWith("_") || el.disabled || el.type === "file" || seen.has(name)) continue;
+    const group = form.querySelectorAll(`[name="${name}"]`);
+
+    if (el.type === "radio" || (el.type === "checkbox" && group.length > 1)) {
+      seen.add(name);
+      const question =
+        questionText(el.closest("fieldset")?.querySelector("legend")) ||
+        el.closest("[role=radiogroup]")?.getAttribute("aria-label") ||
+        name;
+      const picked = Array.from(group)
+        .filter((x) => x.checked)
+        .map((x) => questionText(x.closest("label")));
+      add(question, picked.join(", ") || "(no answer)");
+    } else if (el.type === "checkbox") {
+      seen.add(name);
+      const heading = questionText(el.closest("fieldset")?.querySelector("legend"));
+      if (heading && heading !== lastHeading) lines.push(heading.toUpperCase());
+      lastHeading = heading || lastHeading;
+      lines.push(`[${el.checked ? "x" : " "}] ${questionText(el.closest("label"))}`, "");
+      continue;
+    } else {
+      seen.add(name);
+      const value = el.tagName === "SELECT" ? el.selectedOptions[0]?.textContent ?? "" : el.value.trim();
+      if (value) add(el.dataset.question || questionText(form.querySelector(`label[for="${el.id}"]`)) || name, value);
+    }
+    lastHeading = null;
+  }
+
+  if (files.length > 0) add("Attachments", files.map((f) => f.name).join("\n"));
+  lines.push(rule);
+  return lines.join("\n");
+}
+
 export default function GetSupportForm() {
   const [age, setAge] = useState(null);
   const [issue, setIssue] = useState(null);
@@ -185,6 +238,7 @@ export default function GetSupportForm() {
       body.set("_subject", "New SCLU request");
       body.set("_replyto", body.get("age") === "under13" ? body.get("guardianEmail") : body.get("email"));
       body.set("_template", "table");
+      body.append("Copy of the form", buildReadableCopy(form, files));
       for (const f of files) body.append("attachment", f);
 
       const res = await fetch(FORMSUBMIT_ENDPOINT, {
@@ -557,6 +611,7 @@ export default function GetSupportForm() {
                   <input
                     id="c-when-date"
                     name="whenDate"
+                    data-question="When did it happen? (date)"
                     type="date"
                     className="gs-input"
                     onChange={() => setWhenErr(false)}
@@ -569,6 +624,7 @@ export default function GetSupportForm() {
                   <input
                     id="c-when-approx"
                     name="whenApprox"
+                    data-question="When did it happen? (approximate dates)"
                     type="text"
                     placeholder="e.g. early March, fall semester"
                     className="gs-input"
@@ -722,6 +778,7 @@ export default function GetSupportForm() {
                   <input
                     id="c-date"
                     name="deadlineDate"
+                    data-question="Upcoming hearings or deadlines (date)"
                     type="date"
                     disabled={noDeadlines}
                     className="gs-input"
@@ -733,6 +790,7 @@ export default function GetSupportForm() {
                   <input
                     id="c-deadline-what"
                     name="deadlineDetails"
+                    data-question="Upcoming hearings or deadlines (what's coming up)"
                     type="text"
                     disabled={noDeadlines}
                     placeholder="e.g. disciplinary hearing, appeal deadline"
