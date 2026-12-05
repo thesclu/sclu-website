@@ -30,15 +30,17 @@
 
   .doc { max-width: 760px; margin: 16px auto 40px; background: #fff; padding: 48px 56px; font: 14px/1.5 Georgia, "Times New Roman", serif; color: #000; }
   .doc:empty { display: none; }
-  .doc h2 { font-size: 20px; margin: 0 0 2px; }
-  .doc .meta { margin: 0 0 8px; }
-  .doc h3 { font-size: 15px; margin: 24px 0 8px; }
-  .item { margin: 0 0 10px; break-inside: avoid; }
+  .doc h2 { font-size: 22px; font-weight: normal; letter-spacing: .02em; margin: 0; }
+  .doc .meta { margin: 4px 0 0; padding-bottom: 12px; border-bottom: 2px solid #000; }
+  .doc h3 { font-size: 12px; font-weight: bold; text-transform: uppercase; letter-spacing: .12em; margin: 26px 0 4px; padding-bottom: 4px; border-bottom: 1px solid #000; }
+  .item { display: grid; grid-template-columns: 38% 1fr; gap: 16px; padding: 6px 0; border-bottom: 0.5px solid #000; break-inside: avoid; }
   .q { font-weight: bold; }
   .a { white-space: pre-wrap; overflow-wrap: anywhere; }
-  .consent { margin: 0 0 10px; break-inside: avoid; }
+  .consent { display: grid; grid-template-columns: 28px 1fr; margin: 0; padding: 7px 0; border-bottom: 0.5px solid #000; break-inside: avoid; }
+  .consent .mark { font-weight: bold; }
+  .consent .req { font-style: italic; }
 
-  @media (max-width: 640px) { .doc { padding: 28px 20px; } }
+  @media (max-width: 640px) { .doc { padding: 28px 20px; } .item { grid-template-columns: 1fr; gap: 0; } }
   @media print {
     @page { margin: 20mm; }
     body { background: #fff; }
@@ -243,7 +245,7 @@ function render(data) {
   for (const c of CONFIRMATIONS) {
     if (c.onlyIf && !c.onlyIf(data)) continue;
     const agreed = data[c.key] !== undefined && data[c.key] !== "";
-    html += `<p class="consent">[${agreed ? "X" : "&nbsp;&nbsp;"}] ${esc(c.text)}${c.label === "Optional" ? "" : " (Required)"}</p>`;
+    html += `<div class="consent"><span class="mark">[${agreed ? "X" : "&nbsp;&nbsp;"}]</span><span>${esc(c.text)}${c.label === "Optional" ? "" : ' <span class="req">(Required)</span>'}</span></div>`;
   }
 
   $("doc").innerHTML = html;
