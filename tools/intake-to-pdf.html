@@ -65,58 +65,60 @@
 <div class="doc" id="doc"></div>
 
 <script>
-// Field code names (as they appear in the email table) in form order, with
-// the question as worded on the form. `long` fields get full width.
+// One entry per question, in the same order as the form. Each lists the
+// field code names it reads from the email table, and some combine several
+// fields into one answer (a date plus "This is ongoing", Yes plus the
+// lawyer's details, and so on). A question with no answer is left out.
+const f = (key) => (d) => show(key, d[key] ?? "");
 const SECTIONS = [
-  ["About the person submitting", [
-    ["age", "How old are you?"],
-    ["firstName", "First name"], ["lastName", "Last name"],
-    ["email", "Email"], ["phone", "Phone"],
-    ["contactMethod", "Preferred contact method"],
-    ["signalUsername", "Signal username"],
-    ["okToLeaveMessage", "Is it safe for us to leave a voicemail or text?"],
-    ["role", "You are a…"],
-    ["yourAge", "Your age"],
-  ]],
-  ["Parent or guardian (under 13)", [
-    ["kidFirstName", "Young person’s first name"],
-    ["guardianName", "Parent or guardian’s name"],
-    ["guardianRelationship", "Relationship to the young person"],
-    ["guardianEmail", "Parent or guardian’s email"],
-    ["guardianPhone", "Parent or guardian’s phone"],
-  ]],
-  ["Student", [
-    ["studentName", "Student’s name"],
-    ["studentAge", "Student’s age"],
-    ["relationshipToStudent", "Your relationship to the student"],
+  ["About you", [
+    ["How old are you?", ["age"], f("age")],
+    ["First name", ["firstName"], f("firstName")],
+    ["Last name", ["lastName"], f("lastName")],
+    ["Email", ["email"], f("email")],
+    ["Phone", ["phone"], f("phone")],
+    ["Young person\u2019s first name", ["kidFirstName"], f("kidFirstName")],
+    ["Parent or guardian\u2019s name", ["guardianName"], f("guardianName")],
+    ["Parent or guardian\u2019s relationship to the young person", ["guardianRelationship"], f("guardianRelationship")],
+    ["Parent or guardian\u2019s email", ["guardianEmail"], f("guardianEmail")],
+    ["Parent or guardian\u2019s phone", ["guardianPhone"], f("guardianPhone")],
+    ["Preferred contact method", ["contactMethod"], f("contactMethod")],
+    ["Signal username", ["signalUsername"], f("signalUsername")],
+    ["Is it safe for us to leave a voicemail or text?", ["okToLeaveMessage"], f("okToLeaveMessage")],
+    ["You are a\u2026", ["role"], f("role")],
+    ["Your age", ["yourAge"], f("yourAge")],
+    ["Student\u2019s name", ["studentName"], f("studentName")],
+    ["Student\u2019s age", ["studentAge"], f("studentAge")],
+    ["Your relationship to the student", ["relationshipToStudent"], f("relationshipToStudent")],
   ]],
   ["What happened", [
-    ["issue", "What type of issue is this?"],
-    ["state", "State"], ["city", "City"],
-    ["where", "Where did it happen?"],
-    ["schoolType", "Type of school"], ["schoolLevel", "School level"], ["schoolName", "School name"],
-    ["whenDate", "When did it happen? (date)"],
-    ["whenApprox", "When did it happen? (approximate dates)"],
-    ["whenOngoing", "This is ongoing"],
-    ["involved", "Who was involved?", "long"],
-    ["what", "What happened", "long"],
-    ["triedSteps", "Have you tried to resolve this issue?", "long"],
-    ["caseNumbers", "Case or reference numbers"],
-    ["policeOrCharges", "Is there a police investigation or criminal charge related to this?"],
-  ]],
-  ["Help requested", [
-    ["hasLawyer", "Do you have a lawyer for this?"],
-    ["lawyer", "Lawyer’s name and contact information"],
-    ["contactedOthers", "Have you contacted anyone else?"],
-    ["ask", "What kind of help are you looking for?"],
-    ["askOther", "What else would you like us to do?"],
-    ["deadlineDate", "Upcoming hearings or deadlines (date)"],
-    ["deadlineDetails", "Upcoming hearings or deadlines (what’s coming up)"],
-    ["noKnownDeadlines", "None that I know of"],
+    ["What type of issue is this?", ["issue"], f("issue")],
+    ["State", ["state"], f("state")],
+    ["City", ["city"], f("city")],
+    ["Where did it happen?", ["where"], f("where")],
+    ["Type of school", ["schoolType"], f("schoolType")],
+    ["School level", ["schoolLevel"], f("schoolLevel")],
+    ["School name", ["schoolName"], f("schoolName")],
+    ["When did it happen?", ["whenDate", "whenApprox", "whenOngoing"], (d) =>
+      [show("whenDate", d.whenDate ?? ""), d.whenApprox ? `Approximately: ${d.whenApprox}` : "", d.whenOngoing ? "This is ongoing." : ""]
+        .filter(Boolean).join("\n")],
+    ["Who was involved?", ["involved"], f("involved")],
+    ["What happened", ["what"], f("what")],
+    ["Have you tried to resolve this issue?", ["triedSteps"], f("triedSteps")],
+    ["Case or reference numbers", ["caseNumbers"], f("caseNumbers")],
+    ["Is there a police investigation or criminal charge related to this?", ["policeOrCharges"], f("policeOrCharges")],
+    ["Do you have a lawyer for this?", ["hasLawyer", "lawyer"], (d) =>
+      d.hasLawyer === "Yes" ? ["Yes", d.lawyer].filter(Boolean).join("\n") : d.hasLawyer || ""],
+    ["Have you contacted anyone else?", ["contactedOthers"], f("contactedOthers")],
+    ["What kind of help are you looking for?", ["ask", "askOther"], (d) =>
+      (d.ask || "").replace("Something else", d.askOther ? `Something else (${d.askOther})` : "Something else")],
+    ["Upcoming hearings or deadlines", ["deadlineDate", "deadlineDetails", "noKnownDeadlines"], (d) =>
+      d.noKnownDeadlines ? "None that I know of."
+        : [show("deadlineDate", d.deadlineDate ?? ""), d.deadlineDetails || ""].filter(Boolean).join(": ")],
   ]],
   ["Documents", [
-    ["docs", "Describe your documents", "long"],
-    ["attachment", "Attachments"],
+    ["Attachments", ["attachment"], f("attachment")],
+    ["Describe your documents", ["docs"], f("docs")],
   ]],
 ];
 
@@ -142,13 +144,12 @@ const VALUE_TEXT = {
     discrimination: "Discrimination", surveillance: "Surveillance & privacy", police: "Campus police",
     immigration: "Immigration status", disability: "Disability & accommodations", religion: "Religious freedom", other: "Something else" },
 };
-const CHECKBOX_FIELDS = new Set(["whenOngoing", "noKnownDeadlines"]);
 const DATE_FIELDS = new Set(["whenDate", "deadlineDate"]);
 // In the email but not part of the request itself.
 const SKIP = new Set(["_honey", "_subject", "_replyto", "_template", "_captcha", "Copy of the form", "Name", "Value"]);
 
 const KNOWN = new Set([
-  ...SECTIONS.flatMap(([, f]) => f.map((x) => x[0])),
+  ...SECTIONS.flatMap(([, rows]) => rows.flatMap((r) => r[1])),
   ...CONFIRMATIONS.map((c) => c.key), ...SKIP,
 ]);
 
@@ -202,7 +203,6 @@ function parseText(text) {
 
 function show(key, value) {
   if (VALUE_TEXT[key]?.[value]) return VALUE_TEXT[key][value];
-  if (CHECKBOX_FIELDS.has(key)) return value ? "Yes" : "";
   if (DATE_FIELDS.has(key) && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
     const [y, m, d] = value.split("-").map(Number);
     return new Date(y, m - 1, d).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
@@ -240,10 +240,11 @@ function render(data) {
   const received = $("received").value;
   let html = `<h2>SCLU Assistance Form</h2><p class="meta">${received ? `Received ${esc(longDateTime(received))}` : ""}</p>`;
 
-  for (const [title, fields] of SECTIONS) {
-    const rows = fields
-      .filter(([k]) => data[k] !== undefined && show(k, data[k]) !== "")
-      .map(([k, q]) => `<div class="item"><div class="q">${esc(q)}</div><div class="a">${esc(show(k, data[k]))}</div></div>`);
+  for (const [title, questions] of SECTIONS) {
+    const rows = questions
+      .map(([q, , answer]) => [q, answer(data)])
+      .filter(([, a]) => a)
+      .map(([q, a]) => `<div class="item"><div class="q">${esc(q)}</div><div class="a">${esc(a)}</div></div>`);
     if (rows.length) html += `<h3>${esc(title)}</h3>${rows.join("")}`;
   }
 
