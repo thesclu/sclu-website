@@ -55,7 +55,7 @@
   <p>Open a &ldquo;New SCLU request&rdquo; email, select the whole table, copy it, and paste it below. Check the preview, then press <strong>Save as PDF</strong> and choose &ldquo;Save as PDF&rdquo; as the printer. Nothing you paste leaves this page.</p>
   <textarea id="input" placeholder="Paste the email table here"></textarea>
   <div class="controls">
-    <label>Received <input type="date" id="received"></label>
+    <label>Received <input type="datetime-local" id="received"></label>
     <button class="primary" id="print" disabled>Save as PDF</button>
     <button id="clear">Clear</button>
     <button id="sample">Try with sample data</button>
@@ -210,6 +210,17 @@ function show(key, value) {
   return value;
 }
 
+// "2026-12-05T15:42" -> "December 5, 2026, 3:42 PM"
+function longDateTime(value) {
+  if (!value) return "";
+  const [date, time = ""] = value.split("T");
+  const [y, mo, d] = date.split("-").map(Number);
+  const [h = 0, mi = 0] = time.split(":").map(Number);
+  const dt = new Date(y, mo - 1, d, h, mi);
+  const day = dt.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+  return time ? `${day}, ${dt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}` : day;
+}
+
 function longDate(iso) {
   if (!iso) return "";
   const [y, m, d] = iso.split("-").map(Number);
@@ -227,7 +238,7 @@ function render(data) {
 
   const name = [data.firstName, data.lastName].filter(Boolean).join(" ") || data.guardianName || "Name not given";
   const received = $("received").value;
-  let html = `<h2>SCLU Request</h2><p class="meta">${esc(name)}${received ? `<br>Received ${esc(longDate(received))}` : ""}</p>`;
+  let html = `<h2>SCLU Assistance Form</h2><p class="meta">${received ? `Received ${esc(longDateTime(received))}<br>` : ""}${esc(name)}</p>`;
 
   for (const [title, fields] of SECTIONS) {
     const rows = fields
@@ -251,7 +262,7 @@ function render(data) {
   $("doc").innerHTML = html;
   $("print").disabled = false;
   $("status").textContent = `Found ${keys.filter((k) => !SKIP.has(k)).length} fields.`;
-  document.title = `SCLU request - ${name}${$("received").value ? ` - ${$("received").value}` : ""}`;
+  document.title = `SCLU Assistance Form - ${name}${received ? ` - ${received.slice(0, 10)}` : ""}`;
 }
 
 let lastData = {};
@@ -284,7 +295,12 @@ $("sample").addEventListener("click", () => {
   ].join("\n");
   update(parseText($("input").value));
 });
-$("received").value = new Date().toISOString().slice(0, 10);
+// Now, in this computer's time zone (toISOString would give UTC).
+{
+  const now = new Date();
+  now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+  $("received").value = now.toISOString().slice(0, 16);
+}
 </script>
 </body>
 </html>
