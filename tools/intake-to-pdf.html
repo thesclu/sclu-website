@@ -28,35 +28,22 @@
   button:disabled { opacity: .45; cursor: default; }
   .status { font-size: 13px; color: var(--muted); }
 
-  .doc { max-width: 860px; margin: 16px auto 40px; background: #fff; padding: 44px 52px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .doc { max-width: 760px; margin: 16px auto 40px; background: #fff; padding: 48px 56px; font: 14px/1.5 Georgia, "Times New Roman", serif; color: #000; }
   .doc:empty { display: none; }
-  .doc-head { border-bottom: 2px solid var(--navy); padding-bottom: 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
-  .doc-head h2 { margin: 0; font-size: 22px; color: var(--navy); }
-  .doc-head .meta { text-align: right; font-size: 12.5px; color: var(--muted); }
-  .confidential { color: var(--red); font-weight: 700; letter-spacing: .06em; font-size: 11.5px; }
-  .doc h3 { font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--navy); margin: 26px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
-  .row { display: grid; grid-template-columns: 210px 1fr; gap: 14px; padding: 7px 0; border-bottom: 1px solid #eef0f3; break-inside: avoid; }
-  .q { font-weight: 700; font-size: 13.5px; }
+  .doc h2 { font-size: 20px; margin: 0 0 2px; }
+  .doc .meta { margin: 0 0 8px; }
+  .doc h3 { font-size: 15px; margin: 24px 0 8px; }
+  .item { margin: 0 0 10px; break-inside: avoid; }
+  .q { font-weight: bold; }
   .a { white-space: pre-wrap; overflow-wrap: anywhere; }
-  .a.empty { color: var(--muted); font-style: italic; }
-  .long { grid-template-columns: 1fr; gap: 2px; }
-  .consent { display: grid; grid-template-columns: 26px 1fr; gap: 8px; padding: 9px 0; border-bottom: 1px solid #eef0f3; break-inside: avoid; }
-  .box { font-size: 18px; line-height: 1.2; }
-  .consent .state { display: block; font-size: 12px; font-weight: 700; margin-top: 3px; }
-  .consent .state.yes { color: #1d6b35; }
-  .consent .state.no { color: var(--red); }
-  .note { font-size: 12px; color: var(--muted); margin-top: 18px; }
+  .consent { margin: 0 0 10px; break-inside: avoid; }
 
-  @media (max-width: 640px) { .doc { padding: 28px 20px; } .row { grid-template-columns: 1fr; gap: 2px; } }
+  @media (max-width: 640px) { .doc { padding: 28px 20px; } }
   @media print {
-    @page { margin: 16mm 14mm; }
+    @page { margin: 20mm; }
     body { background: #fff; }
     .tool { display: none; }
-    .doc { box-shadow: none; margin: 0; padding: 0; max-width: none; font-size: 12.5px; }
-    .doc h3 { margin-top: 18px; break-after: avoid; }
-    .row { padding: 4px 0; grid-template-columns: 190px 1fr; }
-    .q { font-size: 12px; }
-    .consent { padding: 6px 0; }
+    .doc { margin: 0; padding: 0; max-width: none; font-size: 11.5pt; }
   }
 </style>
 </head>
@@ -237,29 +224,27 @@ function render(data) {
   }
 
   const name = [data.firstName, data.lastName].filter(Boolean).join(" ") || data.guardianName || "Name not given";
-  let html = `<div class="doc-head"><div><div class="confidential">CONFIDENTIAL</div><h2>SCLU request: ${esc(name)}</h2></div>
-    <div class="meta">${$("received").value ? `Received ${esc(longDate($("received").value))}<br>` : ""}Prepared ${esc(longDate(new Date().toISOString().slice(0, 10)))}</div></div>`;
+  const received = $("received").value;
+  let html = `<h2>SCLU Request</h2><p class="meta">${esc(name)}${received ? `<br>Received ${esc(longDate(received))}` : ""}</p>`;
 
   for (const [title, fields] of SECTIONS) {
     const rows = fields
       .filter(([k]) => data[k] !== undefined && show(k, data[k]) !== "")
-      .map(([k, q, long]) => `<div class="row${long ? " long" : ""}"><div class="q">${esc(q)}</div><div class="a">${esc(show(k, data[k]))}</div></div>`);
+      .map(([k, q]) => `<div class="item"><div class="q">${esc(q)}</div><div class="a">${esc(show(k, data[k]))}</div></div>`);
     if (rows.length) html += `<h3>${esc(title)}</h3>${rows.join("")}`;
   }
 
   const extra = keys.filter((k) => !KNOWN.has(k));
   if (extra.length) {
-    html += `<h3>Other fields</h3>` + extra.map((k) => `<div class="row"><div class="q">${esc(k)}</div><div class="a">${esc(data[k])}</div></div>`).join("");
+    html += `<h3>Other fields</h3>` + extra.map((k) => `<div class="item"><div class="q">${esc(k)}</div><div class="a">${esc(data[k])}</div></div>`).join("");
   }
 
   html += `<h3>Confirmations</h3>`;
   for (const c of CONFIRMATIONS) {
     if (c.onlyIf && !c.onlyIf(data)) continue;
     const agreed = data[c.key] !== undefined && data[c.key] !== "";
-    html += `<div class="consent"><div class="box">${agreed ? "☑" : "☐"}</div><div>${esc(c.text)}
-      <span class="state ${agreed ? "yes" : "no"}">${esc(c.label)}: ${agreed ? "Agreed" : "Not agreed"}</span></div></div>`;
+    html += `<p class="consent">[${agreed ? "X" : "&nbsp;&nbsp;"}] ${esc(c.text)}${c.label === "Optional" ? "" : " (Required)"}</p>`;
   }
-  html += `<p class="note">Confirmation text is shown as worded on the form at thesclu.org/help when this tool was last updated. Unchecked boxes are not sent by the form, so &ldquo;Not agreed&rdquo; means the box was left unchecked.</p>`;
 
   $("doc").innerHTML = html;
   $("print").disabled = false;
