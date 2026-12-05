@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SCLU request to PDF</title>
+<!--
+  Turns the table from a "New SCLU request" email into a readable page you
+  can save as a PDF (Print, then Save as PDF). Runs entirely in this
+  browser tab: nothing you paste is sent anywhere or saved.
+
+  Keep the FIELDS list and CONFIRMATIONS text below in step with
+  components/GetSupportForm.jsx when the form changes.
+-->
+<style>
+  :root { --ink: #141821; --muted: #5a6370; --line: #d5dae2; --navy: #0a2447; --red: #a8171d; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--ink); background: #f3f4f6; font-variant-ligatures: no-common-ligatures; }
+  .tool { max-width: 860px; margin: 0 auto; padding: 24px 20px 8px; }
+  .tool h1 { font-size: 20px; margin: 0 0 4px; }
+  .tool p { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+  textarea { width: 100%; min-height: 160px; padding: 10px; font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace; border: 1px solid #a9b4c6; border-radius: 4px; background: #fff; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 0; }
+  .controls label { font-size: 14px; color: var(--muted); }
+  .controls input[type=date] { font: inherit; padding: 5px 8px; border: 1px solid #a9b4c6; border-radius: 4px; }
+  button { font: 600 14px/1 inherit; font-family: inherit; padding: 10px 16px; border-radius: 4px; border: 1px solid var(--navy); background: #fff; color: var(--navy); cursor: pointer; }
+  button.primary { background: var(--navy); color: #fff; }
+  button:disabled { opacity: .45; cursor: default; }
+  .status { font-size: 13px; color: var(--muted); }
+
+  .doc { max-width: 860px; margin: 16px auto 40px; background: #fff; padding: 44px 52px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .doc:empty { display: none; }
+  .doc-head { border-bottom: 2px solid var(--navy); padding-bottom: 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
+  .doc-head h2 { margin: 0; font-size: 22px; color: var(--navy); }
+  .doc-head .meta { text-align: right; font-size: 12.5px; color: var(--muted); }
+  .confidential { color: var(--red); font-weight: 700; letter-spacing: .06em; font-size: 11.5px; }
+  .doc h3 { font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--navy); margin: 26px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+  .row { display: grid; grid-template-columns: 210px 1fr; gap: 14px; padding: 7px 0; border-bottom: 1px solid #eef0f3; break-inside: avoid; }
+  .q { font-weight: 700; font-size: 13.5px; }
+  .a { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .a.empty { color: var(--muted); font-style: italic; }
+  .long { grid-template-columns: 1fr; gap: 2px; }
+  .consent { display: grid; grid-template-columns: 26px 1fr; gap: 8px; padding: 9px 0; border-bottom: 1px solid #eef0f3; break-inside: avoid; }
+  .box { font-size: 18px; line-height: 1.2; }
+  .consent .state { display: block; font-size: 12px; font-weight: 700; margin-top: 3px; }
+  .consent .state.yes { color: #1d6b35; }
+  .consent .state.no { color: var(--red); }
+  .note { font-size: 12px; color: var(--muted); margin-top: 18px; }
+
+  @media (max-width: 640px) { .doc { padding: 28px 20px; } .row { grid-template-columns: 1fr; gap: 2px; } }
+  @media print {
+    @page { margin: 16mm 14mm; }
+    body { background: #fff; }
+    .tool { display: none; }
+    .doc { box-shadow: none; margin: 0; padding: 0; max-width: none; font-size: 12.5px; }
+    .doc h3 { margin-top: 18px; break-after: avoid; }
+    .row { padding: 4px 0; grid-template-columns: 190px 1fr; }
+    .q { font-size: 12px; }
+    .consent { padding: 6px 0; }
+  }
+</style>
+</head>
+<body>
+<div class="tool">
+  <h1>SCLU request to PDF</h1>
+  <p>Open a &ldquo;New SCLU request&rdquo; email, select the whole table, copy it, and paste it below. Check the preview, then press <strong>Save as PDF</strong> and choose &ldquo;Save as PDF&rdquo; as the printer. Nothing you paste leaves this page.</p>
+  <textarea id="input" placeholder="Paste the email table here"></textarea>
+  <div class="controls">
+    <label>Received <input type="date" id="received"></label>
+    <button class="primary" id="print" disabled>Save as PDF</button>
+    <button id="clear">Clear</button>
+    <button id="sample">Try with sample data</button>
+    <span class="status" id="status"></span>
+  </div>
+</div>
+<div class="doc" id="doc"></div>
+
+<script>
+// Field code names (as they appear in the email table) in form order, with
+// the question as worded on the form. `long` fields get full width.
+const SECTIONS = [
+  ["About the person submitting", [
+    ["age", "How old are you?"],
+    ["firstName", "First name"], ["lastName", "Last name"],
+    ["email", "Email"], ["phone", "Phone"],
+    ["contactMethod", "Preferred contact method"],
+    ["signalUsername", "Signal username"],
+    ["okToLeaveMessage", "Is it safe for us to leave a voicemail or text?"],
+    ["role", "You are a…"],
+    ["yourAge", "Your age"],
+  ]],
+  ["Parent or guardian (under 13)", [
+    ["kidFirstName", "Young person’s first name"],
+    ["guardianName", "Parent or guardian’s name"],
+    ["guardianRelationship", "Relationship to the young person"],
+    ["guardianEmail", "Parent or guardian’s email"],
+    ["guardianPhone", "Parent or guardian’s phone"],
+  ]],
+  ["Student", [
+    ["studentName", "Student’s name"],
+    ["studentAge", "Student’s age"],
+    ["relationshipToStudent", "Your relationship to the student"],
+  ]],
+  ["What happened", [
+    ["issue", "What type of issue is this?"],
+    ["state", "State"], ["city", "City"],
+    ["where", "Where did it happen?"],
+    ["schoolType", "Type of school"], ["schoolLevel", "School level"], ["schoolName", "School name"],
+    ["whenDate", "When did it happen? (date)"],
+    ["whenApprox", "When did it happen? (approximate dates)"],
+    ["whenOngoing", "This is ongoing"],
+    ["involved", "Who was involved?", "long"],
+    ["what", "What happened", "long"],
+    ["triedSteps", "Have you tried to resolve this issue?", "long"],
+    ["caseNumbers", "Case or reference numbers"],
+    ["policeOrCharges", "Is there a police investigation or criminal charge related to this?"],
+  ]],
+  ["Help requested", [
+    ["hasLawyer", "Do you have a lawyer for this?"],
+    ["lawyer", "Lawyer’s name and contact information"],
+    ["contactedOthers", "Have you contacted anyone else?"],
+    ["ask", "What kind of help are you looking for?"],
+    ["askOther", "What else would you like us to do?"],
+    ["deadlineDate", "Upcoming hearings or deadlines (date)"],
+    ["deadlineDetails", "Upcoming hearings or deadlines (what’s coming up)"],
+    ["noKnownDeadlines", "None that I know of"],
+  ]],
+  ["Documents", [
+    ["docs", "Describe your documents", "long"],
+    ["attachment", "Attachments"],
+  ]],
+];
+
+// Shown in full in every PDF, checked or not. Wording as on the form.
+const CONFIRMATIONS = [
+  { key: "guardianConsent", onlyIf: (d) => d.age === "under13", label: "Parent or guardian confirmation (under 13, required)",
+    text: "I’m this young person’s parent or legal guardian, and SCLU may contact me about this request." },
+  { key: "consentNoAdvice", label: "Required",
+    text: "I understand that this form is not legal advice and that submitting it does not create an attorney-client relationship with SCLU or any attorney working for or with SCLU." },
+  { key: "consentShare", label: "Required",
+    text: "I agree that SCLU may share my information, including my contact details, with attorneys and advisors working for, with, or on behalf of SCLU to evaluate and assist with my request, and that the Students’ Civil Liberties Union and the SCLU Foundation (Students’ Civil Liberties Union Foundation) may share my information with each other, as described above." },
+  { key: "consentSensitive", label: "Required",
+    text: "I agree that SCLU, and those working for, with, or on behalf of SCLU, may use any sensitive personal information I provide to review my request and follow up with me. I can withdraw this consent at any time by emailing privacy@thesclu.org, though doing so may mean withdrawing my request." },
+  { key: "consentStoryUse", label: "Optional",
+    text: "(Optional) I agree that SCLU and its partners may use my story, without information that could identify me, as described in the notice above." },
+];
+
+// Code values the form sends, shown as the option text on the form.
+const VALUE_TEXT = {
+  age: { under13: "Under 13", teen: "13 to 17", adult: "18 or older" },
+  role: { student: "Student", faculty: "Faculty or staff", parent: "Parent or family", other: "Someone else" },
+  issue: { harassment: "Sexual harassment / Title IX", speech: "Free speech & protest", conduct: "Student conduct / due process",
+    discrimination: "Discrimination", surveillance: "Surveillance & privacy", police: "Campus police",
+    immigration: "Immigration status", disability: "Disability & accommodations", religion: "Religious freedom", other: "Something else" },
+};
+const CHECKBOX_FIELDS = new Set(["whenOngoing", "noKnownDeadlines"]);
+const DATE_FIELDS = new Set(["whenDate", "deadlineDate"]);
+// In the email but not part of the request itself.
+const SKIP = new Set(["_honey", "_subject", "_replyto", "_template", "_captcha", "Copy of the form", "Name", "Value"]);
+
+const KNOWN = new Set([
+  ...SECTIONS.flatMap(([, f]) => f.map((x) => x[0])),
+  ...CONFIRMATIONS.map((c) => c.key), ...SKIP,
+]);
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function addField(data, key, value) {
+  key = key.trim().replace(/:$/, "");
+  value = value.replace(/\r/g, "").replace(/^\n+|\s+$/g, "");
+  if (!key) return;
+  data[key] = data[key] ? `${data[key]}\n${value}` : value;
+}
+
+// Pasted from an email, the table usually arrives as HTML: read its rows.
+function parseHtml(html) {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const data = {};
+  for (const tr of doc.querySelectorAll("tr")) {
+    const cells = tr.querySelectorAll(":scope > th, :scope > td");
+    if (cells.length !== 2) continue;
+    const key = cells[0].textContent.trim();
+    if (!key || /^name$/i.test(key)) continue;
+    // A parsed (not displayed) document has no layout, so turn line breaks
+    // and block ends into newlines before reading the text.
+    const cell = cells[1];
+    cell.querySelectorAll("br").forEach((br) => br.replaceWith("\n"));
+    cell.querySelectorAll("p, div, li").forEach((el) => el.append("\n"));
+    addField(data, key, cell.textContent);
+  }
+  return data;
+}
+
+// Plain text: a line starting with a known field name begins that field;
+// following lines belong to it until the next field name.
+function parseText(text) {
+  const data = {};
+  let key = null, buf = [];
+  const flush = () => { if (key) addField(data, key, buf.join("\n")); };
+  for (const line of text.replace(/\r/g, "").split("\n")) {
+    const m = line.match(/^\s*([A-Za-z_][A-Za-z ]*?)\s*(?::|\t| {2,}|$)(.*)$/);
+    const candidate = m && m[1].trim();
+    if (candidate && KNOWN.has(candidate)) {
+      flush(); key = candidate; buf = m[2].trim() ? [m[2].trim()] : [];
+    } else if (key) {
+      buf.push(line);
+    }
+  }
+  flush();
+  return data;
+}
+
+function show(key, value) {
+  if (VALUE_TEXT[key]?.[value]) return VALUE_TEXT[key][value];
+  if (CHECKBOX_FIELDS.has(key)) return value ? "Yes" : "";
+  if (DATE_FIELDS.has(key) && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const [y, m, d] = value.split("-").map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+  }
+  return value;
+}
+
+function longDate(iso) {
+  if (!iso) return "";
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+}
+
+function render(data) {
+  const keys = Object.keys(data);
+  if (keys.filter((k) => !SKIP.has(k)).length === 0) {
+    $("doc").innerHTML = "";
+    $("print").disabled = true;
+    $("status").textContent = $("input").value.trim() ? "Couldn’t find any form fields in what was pasted." : "";
+    return;
+  }
+
+  const name = [data.firstName, data.lastName].filter(Boolean).join(" ") || data.guardianName || "Name not given";
+  let html = `<div class="doc-head"><div><div class="confidential">CONFIDENTIAL</div><h2>SCLU request: ${esc(name)}</h2></div>
+    <div class="meta">${$("received").value ? `Received ${esc(longDate($("received").value))}<br>` : ""}Prepared ${esc(longDate(new Date().toISOString().slice(0, 10)))}</div></div>`;
+
+  for (const [title, fields] of SECTIONS) {
+    const rows = fields
+      .filter(([k]) => data[k] !== undefined && show(k, data[k]) !== "")
+      .map(([k, q, long]) => `<div class="row${long ? " long" : ""}"><div class="q">${esc(q)}</div><div class="a">${esc(show(k, data[k]))}</div></div>`);
+    if (rows.length) html += `<h3>${esc(title)}</h3>${rows.join("")}`;
+  }
+
+  const extra = keys.filter((k) => !KNOWN.has(k));
+  if (extra.length) {
+    html += `<h3>Other fields</h3>` + extra.map((k) => `<div class="row"><div class="q">${esc(k)}</div><div class="a">${esc(data[k])}</div></div>`).join("");
+  }
+
+  html += `<h3>Confirmations</h3>`;
+  for (const c of CONFIRMATIONS) {
+    if (c.onlyIf && !c.onlyIf(data)) continue;
+    const agreed = data[c.key] !== undefined && data[c.key] !== "";
+    html += `<div class="consent"><div class="box">${agreed ? "☑" : "☐"}</div><div>${esc(c.text)}
+      <span class="state ${agreed ? "yes" : "no"}">${esc(c.label)}: ${agreed ? "Agreed" : "Not agreed"}</span></div></div>`;
+  }
+  html += `<p class="note">Confirmation text is shown as worded on the form at thesclu.org/help when this tool was last updated. Unchecked boxes are not sent by the form, so &ldquo;Not agreed&rdquo; means the box was left unchecked.</p>`;
+
+  $("doc").innerHTML = html;
+  $("print").disabled = false;
+  $("status").textContent = `Found ${keys.filter((k) => !SKIP.has(k)).length} fields.`;
+  document.title = `SCLU request - ${name}${$("received").value ? ` - ${$("received").value}` : ""}`;
+}
+
+let lastData = {};
+function update(data) { lastData = data; render(data); }
+
+$("input").addEventListener("paste", (e) => {
+  const html = e.clipboardData.getData("text/html");
+  if (!html) return; // let the plain text paste normally, then parse it
+  const data = parseHtml(html);
+  if (Object.keys(data).length === 0) return;
+  e.preventDefault();
+  $("input").value = Object.entries(data).map(([k, v]) => `${k}\t${v}`).join("\n");
+  update(data);
+});
+$("input").addEventListener("input", () => update(parseText($("input").value)));
+$("received").addEventListener("change", () => render(lastData));
+$("print").addEventListener("click", () => window.print());
+$("clear").addEventListener("click", () => { $("input").value = ""; update({}); });
+$("sample").addEventListener("click", () => {
+  $("input").value = [
+    "age\tteen", "firstName\tSam", "lastName\tRivera", "email\tsam@example.com", "phone\t555-123-4567",
+    "contactMethod\tSignal", "signalUsername\tsam.42", "okToLeaveMessage\tNo", "role\tstudent", "yourAge\t15",
+    "issue\tspeech", "state\tCalifornia", "city\tSan Diego", "where\tClassroom", "schoolType\tPublic",
+    "schoolLevel\tK–12", "schoolName\tCentral High", "whenDate\t2026-11-20", "whenOngoing\tyes",
+    "involved\tPrincipal Smith, Central High", "what\tI was told to remove a protest pin.\nThe next day I was suspended for two days.",
+    "triedSteps\tEmailed the principal; no response.", "caseNumbers\tOCR-123", "policeOrCharges\tNo",
+    "hasLawyer\tNo", "ask\tTalk to a lawyer, Advocacy", "deadlineDetails\tAppeal due within 10 school days",
+    "consentNoAdvice\tyes", "consentShare\tyes", "consentSensitive\tyes",
+    "_subject\tNew SCLU request", "_template\ttable",
+  ].join("\n");
+  update(parseText($("input").value));
+});
+$("received").value = new Date().toISOString().slice(0, 10);
+</script>
+</body>
+</html>
