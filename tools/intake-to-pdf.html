@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SCLU request to PDF</title>
+<!-- The form's font. Only the font file is fetched; nothing you paste is sent. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@300..900&display=swap" rel="stylesheet">
 <!--
   Turns the table from a "New SCLU request" email into a readable page you
   can save as a PDF (Print, then Save as PDF). Runs entirely in this
@@ -29,24 +33,47 @@
   .preview-note { margin: 10px 0 0; padding: 8px 10px; border: 1px solid #000; color: #000; font-size: 14px; }
   .status { font-size: 13px; color: var(--muted); }
 
-  .doc { max-width: 760px; margin: 16px auto 40px; background: #fff; padding: 48px 56px; font: 14px/1.5 Georgia, "Times New Roman", serif; color: #000; }
+  /* The copy mirrors the form on thesclu.org/help: same font, labels,
+     boxes and option pills, with the chosen options filled in. */
+  .doc { --line: #a9b4c6; --text: #141821; --accent: #0a2447;
+    max-width: 760px; margin: 16px auto 40px; background: #fff; padding: 44px 48px;
+    font: 14px/1.5 "Libre Franklin", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: var(--text); }
   .doc:empty { display: none; }
-  .doc h2 { font-size: 22px; font-weight: normal; letter-spacing: .02em; margin: 0; }
-  .doc .meta { margin: 4px 0 0; }
-  .doc h3 { font-size: 18px; font-weight: bold; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; margin: 26px 0 8px; }
-  .item { display: grid; grid-template-columns: 38% 1fr; gap: 16px; padding: 4px 0; break-inside: avoid; }
-  .q { font-weight: bold; }
-  .a { white-space: pre-wrap; overflow-wrap: anywhere; }
-  .consent { display: grid; grid-template-columns: 28px 1fr; margin: 0; padding: 5px 0; break-inside: avoid; }
-  .consent .mark { font-weight: bold; }
-  .consent .req { font-style: italic; }
+  .doc h2 { font-size: 26px; font-weight: 900; letter-spacing: -0.03em; text-transform: uppercase; margin: 0; }
+  .doc .meta { margin: 6px 0 0; font-size: 13px; color: #3f4650; }
+  .section { display: flex; flex-direction: column; gap: 18px; padding: 22px 0 0; }
+  .section + .section { margin-top: 22px; border-top: 1px solid var(--line); }
+  .qblock { break-inside: avoid; }
+  .label { font-size: 14.5px; font-weight: 800; margin: 0 0 8px; }
+  .req { color: #cc2429; font-weight: 700; margin-left: 3px; }
+  .box { border: 1px solid var(--line); padding: 9px 12px; min-height: 40px; font-size: 14.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .box.long { min-height: 80px; }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pills.grid { display: grid; grid-template-columns: 1fr 1fr; }
+  .pill { display: inline-flex; align-items: center; gap: 9px; padding: 7px 12px; border: 1px solid var(--line); font-size: 14px; }
+  .pill.on { border-color: var(--accent); font-weight: 700; }
+  .sub { margin-top: 14px; display: flex; flex-direction: column; gap: 14px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .pair > :empty { display: none; }
+  /* Radio and checkbox marks drawn with borders so they print without
+     "background graphics" turned on. */
+  .radio, .check { flex-shrink: 0; width: 15px; height: 15px; border: 1.5px solid #6b7480; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
+  .radio { border-radius: 50%; }
+  .on .radio { border-color: var(--accent); }
+  .on .radio::after { content: ""; width: 0; height: 0; border: 3.5px solid var(--accent); border-radius: 50%; }
+  .on .check { border-color: var(--accent); }
+  .on .check::after { content: ""; width: 4px; height: 8px; border: solid var(--accent); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
+  .line { display: flex; align-items: flex-start; gap: 12px; font-size: 14px; line-height: 1.6; }
+  .line .check { margin-top: 4px; }
+  .line.on { font-weight: 400; }
+  .lines { display: flex; flex-direction: column; gap: 12px; }
 
-  @media (max-width: 640px) { .doc { padding: 28px 20px; } .item { grid-template-columns: 1fr; gap: 0; } }
+  @media (max-width: 640px) { .doc { padding: 28px 20px; } .pills.grid, .pair { grid-template-columns: 1fr; } }
   @media print {
     @page { margin: 20mm; }
     body { background: #fff; }
     .tool { display: none; }
-    .doc { margin: 0; padding: 0; max-width: none; font-size: 11.5pt; }
+    .doc { margin: 0; padding: 0; max-width: none; }
   }
 </style>
 </head>
@@ -67,61 +94,79 @@
 <div class="doc" id="doc"></div>
 
 <script>
-// One entry per question, in the same order as the form. Each lists the
-// field code names it reads from the email table, and some combine several
-// fields into one answer (a date plus "This is ongoing", Yes plus the
-// lawyer's details, and so on). A question with no answer is left out.
-const f = (key) => (d) => show(key, d[key] ?? "");
+// The form's questions, in order, as they appear on thesclu.org/help.
+// type: "text" (a box), "long" (a big box), "radio" or "checks" (every
+// option shown, chosen ones filled in), "check" (one checkbox line).
+// `when` hides a question the form wouldn't have shown; `sub` questions
+// appear under their parent, as on the form.
+const ROLE = [["student", "Student"], ["faculty", "Faculty or staff"], ["parent", "Parent or family"], ["other", "Someone else"]];
+const notUnder13 = (d) => d.age && d.age !== "under13";
 const SECTIONS = [
-  ["About you", [
-    ["How old are you?", ["age"], f("age")],
-    ["First name", ["firstName"], f("firstName")],
-    ["Last name", ["lastName"], f("lastName")],
-    ["Email", ["email"], f("email")],
-    ["Phone", ["phone"], f("phone")],
-    ["Young person\u2019s first name", ["kidFirstName"], f("kidFirstName")],
-    ["Parent or guardian\u2019s name", ["guardianName"], f("guardianName")],
-    ["Parent or guardian\u2019s relationship to the young person", ["guardianRelationship"], f("guardianRelationship")],
-    ["Parent or guardian\u2019s email", ["guardianEmail"], f("guardianEmail")],
-    ["Parent or guardian\u2019s phone", ["guardianPhone"], f("guardianPhone")],
-    ["Preferred contact method", ["contactMethod"], f("contactMethod")],
-    ["Signal username", ["signalUsername"], f("signalUsername")],
-    ["Is it safe for us to leave a voicemail or text?", ["okToLeaveMessage"], f("okToLeaveMessage")],
-    ["You are a\u2026", ["role"], f("role")],
-    ["Your age", ["yourAge"], f("yourAge")],
-    ["Student\u2019s name", ["studentName"], f("studentName")],
-    ["Student\u2019s age", ["studentAge"], f("studentAge")],
-    ["Your relationship to the student", ["relationshipToStudent"], f("relationshipToStudent")],
-  ]],
-  ["What happened", [
-    ["What type of issue is this?", ["issue"], f("issue")],
-    ["State", ["state"], f("state")],
-    ["City", ["city"], f("city")],
-    ["Where did it happen?", ["where"], f("where")],
-    ["Type of school", ["schoolType"], f("schoolType")],
-    ["School level", ["schoolLevel"], f("schoolLevel")],
-    ["School name", ["schoolName"], f("schoolName")],
-    ["When did it happen?", ["whenDate", "whenApprox", "whenOngoing"], (d) =>
-      [show("whenDate", d.whenDate ?? ""), d.whenApprox ? `Approximately: ${d.whenApprox}` : "", d.whenOngoing ? "This is ongoing." : ""]
-        .filter(Boolean).join("\n")],
-    ["Who was involved?", ["involved"], f("involved")],
-    ["What happened", ["what"], f("what")],
-    ["Have you tried to resolve this issue?", ["triedSteps"], f("triedSteps")],
-    ["Case or reference numbers", ["caseNumbers"], f("caseNumbers")],
-    ["Is there a police investigation or criminal charge related to this?", ["policeOrCharges"], f("policeOrCharges")],
-    ["Do you have a lawyer for this?", ["hasLawyer", "lawyer"], (d) =>
-      d.hasLawyer === "Yes" ? ["Yes", d.lawyer].filter(Boolean).join("\n") : d.hasLawyer || ""],
-    ["Have you contacted anyone else?", ["contactedOthers"], f("contactedOthers")],
-    ["What kind of help are you looking for?", ["ask", "askOther"], (d) =>
-      (d.ask || "").replace("Something else", d.askOther ? `Something else (${d.askOther})` : "Something else")],
-    ["Upcoming hearings or deadlines", ["deadlineDate", "deadlineDetails", "noKnownDeadlines"], (d) =>
-      d.noKnownDeadlines ? "None that I know of."
-        : [show("deadlineDate", d.deadlineDate ?? ""), d.deadlineDetails || ""].filter(Boolean).join(": ")],
-  ]],
-  ["Documents", [
-    ["Attachments", ["attachment"], f("attachment")],
-    ["Describe your documents", ["docs"], f("docs")],
-  ]],
+  [
+    { type: "radio", key: "age", q: "How old are you?", req: true,
+      options: [["under13", "Under 13"], ["teen", "13 to 17"], ["adult", "18 or older"]] },
+    { type: "text", key: "firstName", half: true, q: "First name", req: true, when: notUnder13 },
+    { type: "text", key: "lastName", half: true, q: "Last name", req: true, when: notUnder13 },
+    { type: "text", key: "email", half: true, q: "Email", req: true, when: notUnder13 },
+    { type: "text", key: "phone", half: true, q: "Phone", when: notUnder13 },
+    { type: "text", key: "kidFirstName", q: "Your first name", when: (d) => d.age === "under13" },
+    { type: "text", key: "guardianName", q: "Parent or guardian\u2019s name", req: true, when: (d) => d.age === "under13" },
+    { type: "text", key: "guardianRelationship", q: "Relationship to you", when: (d) => d.age === "under13" },
+    { type: "text", key: "guardianEmail", half: true, q: "Their email", req: true, when: (d) => d.age === "under13" },
+    { type: "text", key: "guardianPhone", half: true, q: "Their phone", when: (d) => d.age === "under13" },
+    { type: "check", key: "guardianConsent", req: true, when: (d) => d.age === "under13",
+      q: "I\u2019m this young person\u2019s parent or legal guardian, and SCLU may contact me about this request." },
+    { type: "radio", key: "contactMethod", q: "Preferred contact method", req: true,
+      options: ["Email", "Phone call", "Text", "Signal"],
+      sub: [{ type: "text", key: "signalUsername", q: "Signal username", when: (d) => d.contactMethod === "Signal" }] },
+    { type: "radio", key: "okToLeaveMessage", q: "Is it safe for us to leave a voicemail or text?", req: true, options: ["Yes", "No"] },
+    { type: "radio", key: "role", q: "You are a\u2026", req: true, options: ROLE,
+      sub: [
+        { type: "text", key: "yourAge", q: "Your age", req: true, when: (d) => d.role === "student" && (d.age === "teen" || d.age === "adult") },
+        { type: "text", key: "studentName", q: "Student\u2019s name", req: true, when: (d) => d.role && d.role !== "student" },
+        { type: "text", key: "studentAge", q: "Student\u2019s age", req: true, when: (d) => d.role && d.role !== "student" },
+        { type: "text", key: "relationshipToStudent", q: "Your relationship to the student", req: true, when: (d) => d.role && d.role !== "student" },
+      ] },
+  ],
+  [
+    { type: "radio", key: "issue", q: "What type of issue is this?", req: true, grid: true, options: [
+      ["harassment", "Sexual harassment / Title IX"], ["speech", "Free speech & protest"], ["conduct", "Student conduct / due process"],
+      ["discrimination", "Discrimination"], ["surveillance", "Surveillance & privacy"], ["police", "Campus police"],
+      ["immigration", "Immigration status"], ["disability", "Disability & accommodations"], ["religion", "Religious freedom"], ["other", "Something else"]] },
+  ],
+  [
+    { type: "text", key: "state", half: true, q: "State", req: true },
+    { type: "text", key: "city", half: true, q: "City", req: true },
+    { type: "text", key: "where", q: "Where did it happen?", req: true },
+    { type: "radio", key: "schoolType", q: "Type of school", req: true, options: ["Public", "Private", "Not school-related", "Not sure"] },
+    { type: "radio", key: "schoolLevel", q: "School level", req: true, options: ["K\u201312", "College or university", "Other"] },
+    { type: "text", key: "schoolName", q: "School name", req: (d) => d.schoolType !== "Not school-related" },
+    { type: "group", q: "When did it happen?", req: true, sub: [
+      { type: "text", key: "whenDate", half: true, q: "Date", date: true },
+      { type: "text", key: "whenApprox", half: true, q: "Approximate dates" },
+      { type: "check", key: "whenOngoing", q: "This is ongoing." },
+    ] },
+    { type: "text", key: "involved", q: "Who was involved?", req: true },
+    { type: "long", key: "what", q: "What happened", req: true },
+    { type: "long", key: "triedSteps", q: "Have you tried to resolve this issue?", req: true },
+    { type: "text", key: "caseNumbers", q: "Case or reference numbers" },
+    { type: "radio", key: "policeOrCharges", q: "Is there a police investigation or criminal charge related to this?", req: true, options: ["Yes", "No", "Not sure"] },
+    { type: "radio", key: "hasLawyer", q: "Do you have a lawyer for this?", req: true, options: ["Yes", "No"],
+      sub: [{ type: "text", key: "lawyer", q: "Lawyer\u2019s name and contact information", req: true, when: (d) => d.hasLawyer === "Yes" }] },
+    { type: "text", key: "contactedOthers", q: "Have you contacted anyone else?" },
+    { type: "checks", key: "ask", q: "What kind of help are you looking for?", req: true,
+      options: ["Talk to a lawyer", "Ongoing advising", "Investigation", "Legal representation", "Advocacy", "Just letting you know", "Something else"],
+      sub: [{ type: "text", key: "askOther", q: "What else would you like us to do?", when: (d) => /(^|, )Something else(,|$)/.test(d.ask || "") }] },
+    { type: "group", q: "Upcoming hearings or deadlines", req: true, sub: [
+      { type: "text", key: "deadlineDate", half: true, q: "Date", date: true, when: (d) => !d.noKnownDeadlines },
+      { type: "text", key: "deadlineDetails", half: true, q: "What\u2019s coming up?", when: (d) => !d.noKnownDeadlines },
+      { type: "check", key: "noKnownDeadlines", q: "None that I know of." },
+    ] },
+  ],
+  [
+    { type: "text", key: "attachment", q: "Attach any documents you have" },
+    { type: "long", key: "docs", q: "Describe your documents" },
+  ],
 ];
 
 // Shown in full in every PDF, checked or not. Wording as on the form.
@@ -151,7 +196,7 @@ const DATE_FIELDS = new Set(["whenDate", "deadlineDate"]);
 const SKIP = new Set(["_honey", "_subject", "_replyto", "_template", "_captcha", "Copy of the form", "Name", "Value"]);
 
 const KNOWN = new Set([
-  ...SECTIONS.flatMap(([, rows]) => rows.flatMap((r) => r[1])),
+  ...SECTIONS.flat().flatMap((q) => [q.key, ...(q.sub || []).map((x) => x.key)]).filter(Boolean),
   ...CONFIRMATIONS.map((c) => c.key), ...SKIP,
 ]);
 
@@ -229,6 +274,47 @@ function longDate(iso) {
   return new Date(y, m - 1, d).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
 }
 
+const has = (d, k) => d[k] !== undefined && d[k] !== "";
+const reqMark = (q, d) => ((typeof q.req === "function" ? q.req(d) : q.req) ? '<span class="req">*</span>' : "");
+const checkLine = (text, on) => `<div class="line${on ? " on" : ""}"><span class="check"></span><span>${esc(text)}</span></div>`;
+const pill = (label, on, kind) => `<span class="pill${on ? " on" : ""}"><span class="${kind}"></span>${esc(label)}</span>`;
+
+// Questions marked `half` sit two to a row, as they do on the form.
+function renderList(list, d) {
+  const out = [];
+  for (let i = 0; i < list.length; i++) {
+    const q = list[i], next = list[i + 1];
+    if (q.half && next?.half) { out.push(`<div class="pair">${renderQuestion(q, d)}${renderQuestion(next, d)}</div>`); i++; }
+    else out.push(renderQuestion(q, d));
+  }
+  return out.join("");
+}
+
+function renderQuestion(q, d) {
+  if (q.when && !q.when(d)) return "";
+  const label = `<div class="label">${esc(q.q)}${reqMark(q, d)}</div>`;
+  const subs = renderList(q.sub || [], d);
+  const subHtml = subs ? `<div class="sub">${subs}</div>` : "";
+  let body = "";
+  if (q.type === "text" || q.type === "long") {
+    const v = d[q.key] ?? "";
+    body = `<div class="box${q.type === "long" ? " long" : ""}">${esc(q.date ? show("whenDate", v) : v)}</div>`;
+  } else if (q.type === "radio") {
+    body = `<div class="pills${q.grid ? " grid" : ""}">${q.options.map((o) => {
+      const [value, text] = Array.isArray(o) ? o : [o, o];
+      return pill(text, d[q.key] === value, "radio");
+    }).join("")}</div>`;
+  } else if (q.type === "checks") {
+    const chosen = (d[q.key] || "").split(", ");
+    body = `<div class="pills">${q.options.map((o) => pill(o, chosen.includes(o), "check")).join("")}</div>`;
+  } else if (q.type === "check") {
+    return `<div class="qblock">${checkLine(q.q, has(d, q.key))}${reqMark(q, d) && ""}</div>`;
+  } else if (q.type === "group") {
+    return `<div class="qblock">${label}<div class="lines">${subs}</div></div>`;
+  }
+  return `<div class="qblock">${label}${body}${subHtml}</div>`;
+}
+
 function render(data) {
   const keys = Object.keys(data);
   if (keys.filter((k) => !SKIP.has(k)).length === 0) {
@@ -241,26 +327,21 @@ function render(data) {
   const name = [data.firstName, data.lastName].filter(Boolean).join(" ") || data.guardianName || "Name not given";
   const received = $("received").value;
   let html = `<h2>SCLU Assistance Form</h2><p class="meta">${received ? `Received ${esc(longDateTime(received))}` : ""}</p>`;
+  html += `<p class="meta">A copy of the answers submitted on thesclu.org/help.</p>`;
 
-  for (const [title, questions] of SECTIONS) {
-    const rows = questions
-      .map(([q, , answer]) => [q, answer(data)])
-      .filter(([, a]) => a)
-      .map(([q, a]) => `<div class="item"><div class="q">${esc(q)}</div><div class="a">${esc(a)}</div></div>`);
-    if (rows.length) html += `<h3>${esc(title)}</h3>${rows.join("")}`;
+  for (const section of SECTIONS) {
+    html += `<div class="section">${renderList(section, data)}</div>`;
   }
 
   const extra = keys.filter((k) => !KNOWN.has(k));
   if (extra.length) {
-    html += `<h3>Other fields</h3>` + extra.map((k) => `<div class="item"><div class="q">${esc(k)}</div><div class="a">${esc(data[k])}</div></div>`).join("");
+    html += `<div class="section">${extra.map((k) => renderQuestion({ type: "text", key: k, q: k }, data)).join("")}</div>`;
   }
 
-  html += `<h3>Confirmations</h3>`;
-  for (const c of CONFIRMATIONS) {
-    if (c.onlyIf && !c.onlyIf(data)) continue;
-    const agreed = data[c.key] !== undefined && data[c.key] !== "";
-    html += `<div class="consent"><span class="mark">[${agreed ? "X" : "&nbsp;&nbsp;"}]</span><span>${esc(c.text)}${c.label === "Optional" ? "" : ' <span class="req">(Required)</span>'}</span></div>`;
-  }
+  const confirms = CONFIRMATIONS.filter((c) => c.key !== "guardianConsent");
+  html += `<div class="section"><div class="qblock"><div class="label">Before you submit, please confirm:<span class="req">*</span></div>
+    <div class="lines">${confirms.filter((c) => c.label !== "Optional").map((c) => checkLine(c.text, has(data, c.key))).join("")}</div></div>
+    <div class="lines">${confirms.filter((c) => c.label === "Optional").map((c) => checkLine(c.text, has(data, c.key))).join("")}</div></div>`;
 
   $("doc").innerHTML = html;
   $("print").disabled = false;
