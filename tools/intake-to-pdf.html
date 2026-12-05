@@ -26,6 +26,7 @@
   button { font: 600 14px/1 inherit; font-family: inherit; padding: 10px 16px; border-radius: 4px; border: 1px solid var(--navy); background: #fff; color: var(--navy); cursor: pointer; }
   button.primary { background: var(--navy); color: #fff; }
   button:disabled { opacity: .45; cursor: default; }
+  .preview-note { margin: 10px 0 0; padding: 8px 10px; border: 1px solid #000; color: #000; font-size: 14px; }
   .status { font-size: 13px; color: var(--muted); }
 
   .doc { max-width: 760px; margin: 16px auto 40px; background: #fff; padding: 48px 56px; font: 14px/1.5 Georgia, "Times New Roman", serif; color: #000; }
@@ -61,6 +62,7 @@
     <button id="sample">Try with sample data</button>
     <span class="status" id="status"></span>
   </div>
+  <p class="preview-note" id="previewNote" hidden></p>
 </div>
 <div class="doc" id="doc"></div>
 
@@ -280,7 +282,15 @@ $("input").addEventListener("paste", (e) => {
 });
 $("input").addEventListener("input", () => update(parseText($("input").value)));
 $("received").addEventListener("change", () => render(lastData));
-$("print").addEventListener("click", () => window.print());
+// Previews that show this file inside another page (like the Claude app's
+// file viewer) block the print dialog without any error. Say so instead.
+const inPreview = (() => { try { return window.self !== window.top; } catch { return true; } })();
+const PREVIEW_HELP = "Saving as PDF doesn\u2019t work inside a preview. Download this file and open it in Chrome, Safari, or Edge, then try again.";
+if (inPreview) { $("previewNote").textContent = PREVIEW_HELP; $("previewNote").hidden = false; }
+$("print").addEventListener("click", () => {
+  if (inPreview) { $("previewNote").textContent = PREVIEW_HELP; $("previewNote").hidden = false; }
+  window.print();
+});
 $("clear").addEventListener("click", () => { $("input").value = ""; update({}); });
 $("sample").addEventListener("click", () => {
   $("input").value = [
