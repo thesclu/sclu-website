@@ -32,7 +32,7 @@
   .doc:empty { display: none; }
   .doc h2 { font-size: 22px; font-weight: normal; letter-spacing: .02em; margin: 0; }
   .doc .meta { margin: 4px 0 0; padding-bottom: 12px; border-bottom: 1px solid #000; }
-  .doc h3 { font-size: 16px; font-weight: bold; margin: 22px 0 6px; }
+  .doc h3 { font-size: 18px; font-weight: bold; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; margin: 26px 0 8px; }
   .item { display: grid; grid-template-columns: 38% 1fr; gap: 16px; padding: 4px 0; break-inside: avoid; }
   .q { font-weight: bold; }
   .a { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -238,7 +238,7 @@ function render(data) {
 
   const name = [data.firstName, data.lastName].filter(Boolean).join(" ") || data.guardianName || "Name not given";
   const received = $("received").value;
-  let html = `<h2>SCLU Assistance Form</h2><p class="meta">${received ? `Received ${esc(longDateTime(received))}<br>` : ""}${esc(name)}</p>`;
+  let html = `<h2>SCLU Assistance Form</h2><p class="meta">${received ? `Received ${esc(longDateTime(received))}` : ""}</p>`;
 
   for (const [title, fields] of SECTIONS) {
     const rows = fields
