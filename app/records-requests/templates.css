@@ -1,45 +1,36 @@
-/* Records request templates page. Built only from the Get Support page's
-   colors, lines and type (.gs- tokens) so the two read as one site. */
+.tp-intro { max-width: 640px; }
+.tp { margin-top: 24px; max-width: 820px; }
 
-.tp-intro { max-width: 760px; }
-.tp { margin-top: clamp(20px, 2vw, 28px); }
-
-.tp-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.tp-tabs { display: flex; gap: 28px; border-bottom: 1px solid var(--gs-line); }
 .tp-tab {
-  position: relative;
-  display: flex; flex-direction: column; gap: 4px; text-align: left;
-  padding: 14px 16px; background: #fff; color: #141821;
-  border: 1px solid var(--gs-line); border-radius: 0; cursor: pointer;
+  padding: 0 0 10px; margin-bottom: -1px; background: none; border: 0;
+  border-bottom: 3px solid transparent; border-radius: 0;
+  font-size: 15px; font-weight: 700; color: #5a6370; cursor: pointer;
 }
-.tp-tab:hover { border-color: #0a2447; }
-.tp-tab:focus-visible { outline: 3px solid #ffd166; outline-offset: 2px; }
-.tp-tab--on { border-color: #0a2447; background: #0a2447; color: #fff; }
-.tp-tab-label { font-size: 15px; font-weight: 800; }
-.tp-tab-blurb { font-size: 13px; line-height: 1.45; color: #5a6370; }
-.tp-tab--on .tp-tab-blurb { color: #c8d6e8; }
+.tp-tab:hover { color: #0a2447; }
+.tp-tab:focus-visible { outline: 2px solid #0a2447; outline-offset: 4px; }
+.tp-tab--on { color: #0a2447; border-bottom-color: #0a2447; }
 
-.tp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 18px 0; }
-.tp-btn { display: inline-block; text-decoration: none; color: #fff !important; }
-.tp-btn2 { margin-top: 0; padding: 15px 22px; }
-.tp-status { font-size: 13px; color: #5a6370; }
+.tp-actions { display: flex; gap: 18px; align-items: center; margin: 16px 0; font-size: 14px; }
+.tp-actions a, .tp-actions button {
+  padding: 0; background: none; border: 0; font: inherit; font-weight: 700;
+  color: #0b4ea2 !important; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
 
 .tp-paper {
-  max-width: 820px;
-  padding: clamp(24px, 4vw, 56px) clamp(20px, 5vw, 64px);
-  background: #fff;
+  padding: clamp(20px, 4vw, 48px);
   border: 1px solid var(--gs-line);
   font-family: "Times New Roman", Times, serif;
-  font-size: 16px; line-height: 1.55; color: #141821;
+  font-size: 16px; line-height: 1.5; color: #141821;
 }
-.tp-paper p { margin: 0 0 14px; }
+.tp-paper p { margin: 0 0 12px; }
 .tp-line { display: block; }
 .tp-re { display: flex; gap: 24px; }
-.tp-part { margin-top: 20px !important; }
+.tp-part { margin-top: 18px !important; }
 .tp-item { display: flex; gap: 14px; padding-left: 12px; }
 .tp-num { flex: none; }
-.tp-fill { background: #fff6db; color: inherit; padding: 0 2px; }
 
 @media (max-width: 759px) {
-  .tp-tabs { grid-template-columns: 1fr; }
+  .tp-tabs { gap: 18px; }
   .tp-paper { font-size: 15px; }
 }

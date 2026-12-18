@@ -2,11 +2,9 @@
 import { useRef, useState } from "react";
 import { ALPR_TEMPLATES } from "../lib/alprTemplates";
 
-// Bracketed placeholders ([Agency Name]) are highlighted so people see
-// what they still need to fill in.
 function Fill({ text }) {
   return text.split(/(\[[^\]]+\])/g).map((part, i) =>
-    /^\[[^\]]+\]$/.test(part) ? <mark key={i} className="tp-fill">{part}</mark> : part
+    /^\[[^\]]+\]$/.test(part) ? <span key={i} className="tp-fill">{part}</span> : part
   );
 }
 
@@ -75,22 +73,18 @@ export default function TemplatePicker() {
             className={`tp-tab ${x.key === key ? "tp-tab--on" : ""}`}
             onClick={() => pick(x.key)}
           >
-            <span className="tp-tab-label">{x.label}</span>
-            <span className="tp-tab-blurb">{x.blurb}</span>
+            {x.label}
           </button>
         ))}
       </div>
 
       <div className="tp-actions">
-        <a className="gs-submit-btn tp-btn" href={t.docx} download={t.file}>
-          Download Word (.docx)
+        <a href={t.docx} download={t.file}>
+          Download .docx
         </a>
-        <button type="button" className="gs-send-another tp-btn2" onClick={copy}>
-          {copied ? "Copied" : "Copy text"}
+        <button type="button" onClick={copy}>
+          {copied ? "Copied" : "Copy"}
         </button>
-        <span className="tp-status" role="status" aria-live="polite">
-          {copied ? "The letter is copied. Paste it into an email or the agency's portal." : ""}
-        </span>
       </div>
 
       <div id="tp-panel" role="tabpanel" aria-labelledby={`tp-tab-${key}`} className="tp-paper">

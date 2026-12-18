@@ -4,9 +4,9 @@ import GetSupportHeader from "../../components/GetSupportHeader";
 import TemplatePicker from "../../components/TemplatePicker";
 
 export const metadata = {
-  title: "ALPR Records Request Templates — SCLU",
+  title: "License Plate Reader Records Requests — SCLU",
   description:
-    "Free California Public Records Act request templates for automated license plate reader (ALPR) records. Preview, copy, or download as Word.",
+    "California Public Records Act requests for license plate reader records.",
 };
 
 const DONATE_URL =
@@ -26,12 +26,11 @@ export default function RecordsRequestsPage() {
 
       <div className="gs-main">
         <div className="gs-main-inner">
-          <h1 className="gs-h1">ALPR Records Request Templates</h1>
+          <h1 className="gs-h1">License Plate Reader Records Requests</h1>
           <div className="gs-intro tp-intro">
             <p>
-              Use these templates to ask a California agency for its records on automated license plate
-              readers (ALPR) under the California Public Records Act. Pick a template, fill in the bracketed
-              parts, and send it to the agency by email, through its online records portal, or by mail.
+              Public Records Act requests for a California agency&rsquo;s license plate reader records. Fill in
+              the brackets and send it to the agency&rsquo;s records office.
             </p>
           </div>
           <TemplatePicker />
