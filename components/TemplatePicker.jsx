@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ALPR_TEMPLATES } from "../lib/alprTemplates";
 
 function Fill({ text }) {
@@ -38,9 +38,21 @@ export default function TemplatePicker() {
   const timer = useRef(null);
   const t = ALPR_TEMPLATES.find((x) => x.key === key);
 
+  // #both, #search-and-access, #event-log-sharing-and-configuration open that letter.
+  useEffect(() => {
+    const fromHash = () => {
+      const k = decodeURIComponent(window.location.hash.slice(1));
+      if (ALPR_TEMPLATES.some((x) => x.key === k)) setKey(k);
+    };
+    fromHash();
+    window.addEventListener("hashchange", fromHash);
+    return () => window.removeEventListener("hashchange", fromHash);
+  }, []);
+
   function pick(k) {
     setKey(k);
     setCopied(false);
+    history.replaceState(null, "", "#" + k);
   }
 
   async function copy() {
