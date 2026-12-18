@@ -29,8 +29,7 @@ export default function RecordsRequestsPage() {
           <h1 className="gs-h1">License Plate Reader Records Requests</h1>
           <div className="gs-intro tp-intro">
             <p>
-              Public Records Act requests for a California agency&rsquo;s license plate reader records. Fill in
-              the brackets and send it to the agency&rsquo;s records office.
+              Public Records Act requests for a California agency&rsquo;s license plate reader records.
             </p>
           </div>
           <TemplatePicker />
