@@ -3,8 +3,8 @@ import { useRef, useState } from "react";
 import { ALPR_TEMPLATES } from "../lib/alprTemplates";
 
 function Fill({ text }) {
-  return text.split(/(\[[^\]]+\])/g).map((part, i) =>
-    /^\[[^\]]+\]$/.test(part) ? <span key={i} className="tp-fill">{part}</span> : part
+  return text.split(/\u0001(\d+)\u0001/g).map((part, i) =>
+    i % 2 ? <sup key={i} className="tp-ref">{part}</sup> : part
   );
 }
 
@@ -89,6 +89,11 @@ export default function TemplatePicker() {
 
       <div id="tp-panel" role="tabpanel" aria-labelledby={`tp-tab-${key}`} className="tp-paper">
         <Letter blocks={t.blocks} />
+        <ol className="tp-notes">
+          {t.notes.map((n, i) => (
+            <li key={i}>{n}</li>
+          ))}
+        </ol>
       </div>
     </div>
   );

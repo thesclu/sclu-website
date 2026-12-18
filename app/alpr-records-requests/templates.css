@@ -34,3 +34,10 @@
   .tp-tabs { gap: 18px; }
   .tp-paper { font-size: 15px; }
 }
+
+.tp-ref { font-size: 0.7em; line-height: 0; }
+.tp-notes {
+  margin: 28px 0 0; padding: 14px 0 0 20px; border-top: 1px solid var(--gs-line);
+  font-size: 13px; line-height: 1.45;
+}
+.tp-notes li { margin-bottom: 4px; }
